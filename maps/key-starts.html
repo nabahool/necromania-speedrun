@@ -71,6 +71,7 @@ summary{cursor:pointer}
 <span>◇ &nbsp;Door and required key</span>
 <a id="original" target="_blank" rel="noopener">Open background ↗</a>
 <a id="related" href="ai-keys.html">Bot hiding spots →</a>
+<a id="routes" href="bot-routes.html">Bot routes →</a>
 </footer>
 <details><summary>How to read the markers and counts</summary>
 <p>Grouped icons show alternative spawns for the same object. A line connects a displaced group to its exact location. Click an icon to highlight its possible locations. Dots on floor buttons show where the key can spawn. Diamonds show every locked door on this floor. Each icon shows the key that opens it. The matching diamond turns teal when you select a door key. Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
@@ -190,6 +191,7 @@ function changePlane(index){
  const sameFloor=plane===index;
  plane=index;pick=-1;
  markChoice(floors,plane);
+ $('routes').href='bot-routes.html?level='+level.selectedIndex;
  $('related').href='ai-keys.html?level='+level.selectedIndex+'&layer='+plane;
  if(!sameFloor){
    groups=new Map();

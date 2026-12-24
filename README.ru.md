@@ -2,7 +2,7 @@
 
 **[Скачать комплект LiveSplit 0.3 (ZIP)](https://github.com/nabahool/necromania-speedrun/releases/download/v0.3/Necromania-LiveSplit-0.3-EN.zip)**
 
-[Стартовые места ключей](https://nabahool.github.io/necromania-speedrun/maps/key-starts.html) · [Тайники ботов](https://nabahool.github.io/necromania-speedrun/maps/ai-keys.html)
+[Стартовые места ключей](https://nabahool.github.io/necromania-speedrun/maps/key-starts.html) · [Тайники ботов](https://nabahool.github.io/necromania-speedrun/maps/ai-keys.html) · [Маршруты ботов](https://nabahool.github.io/necromania-speedrun/maps/bot-routes.html)
 
 [English](README.md) · [Названия карт](livesplit/Levels.csv)
 
@@ -31,6 +31,7 @@
 
 - [Стартовые места ключей](https://nabahool.github.io/necromania-speedrun/maps/key-starts.html) показывают возможные места ключей на старте. Выбери карту, слой и часть SkullKey или дверной ключ. К моменту твоего прихода бот уже может унести ключ.
 - [Тайники ботов](https://nabahool.github.io/necromania-speedrun/maps/ai-keys.html) показывают, куда бот может спрятать ключи. Нажми на клетку, где он принял решение. Бот перебирает тайники по порядку и может пропустить недоступные. Прогноз основан на разборе версии «Акеллы». Его ещё предстоит сверить с записью матча.
+- [Маршруты ботов](https://nabahool.github.io/necromania-speedrun/maps/bot-routes.html) — Выбери розовый номер старта, чтобы увидеть до трёх предполагаемых целей поиска.
 
 ### Почему на спринт уходит разное количество маны
 
