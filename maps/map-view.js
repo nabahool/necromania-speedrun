@@ -133,9 +133,11 @@ class MapView {
     this.paint(this);
   }
 
-  pin(x,y,selected=false,text='',approximate=false) {
+  pin(x,y,selected=false,text='',approximate=false,icon=null) {
     const ctx=this.ctx;
-    const radius=selected?Math.max(9,Math.min(34,this.scale*24)):
+    const hasIcon=icon?.complete && icon.naturalWidth>0;
+    const radius=hasIcon ? Math.min(20,10+this.scale*13)+(selected?3:0) :
+                 selected?Math.max(9,Math.min(34,this.scale*24)):
                           Math.max(3.4,Math.min(17,this.scale*16));
     const color=selected?'#77ffdf':'#ffce67';
     ctx.save();
@@ -144,6 +146,13 @@ class MapView {
     ctx.lineWidth=selected?5:3.6;
     ctx.strokeStyle='#0c100feb';
     ctx.stroke();
+    if (hasIcon) {
+      ctx.fillStyle=selected?'#16433f':'#101722';
+      ctx.fill();
+      const ratio=(radius-1)*2/Math.max(icon.naturalWidth,icon.naturalHeight);
+      const w=icon.naturalWidth*ratio,h=icon.naturalHeight*ratio;
+      ctx.drawImage(icon,x-w/2,y-h/2,w,h);
+    }
     if (radius<6 && !selected && !approximate) {ctx.fillStyle=color;ctx.fill()}
     if (approximate) ctx.setLineDash([3,3]);
     ctx.strokeStyle=color;
