@@ -2,6 +2,8 @@
 
 **[Download LiveSplit kit 0.3 (ZIP)](https://github.com/nabahool/necromania-speedrun/releases/download/v0.3/Necromania-LiveSplit-0.3-EN.zip)**
 
+[Key locations](https://nabahool.github.io/necromania-speedrun/maps/key-starts.html) · [Bot hiding spots](https://nabahool.github.io/necromania-speedrun/maps/ai-keys.html)
+
 [По-русски](README.ru.md) · [Setup guide](livesplit/README.txt) · [Level names](livesplit/Levels.csv)
 
 Time a fresh 20-level campaign or one post-game level in classic Windows [LiveSplit](https://livesplit.org/downloads/). The kit includes a read-only auto splitter, two layouts and blank splits for Easy, Medium and Hard.
@@ -24,12 +26,12 @@ Game Time sums match times to the hundredth of a second. Replays count. Loading,
 
 Use **Save Splits** to keep your result. The script cannot verify difficulty or upgrades. Check the leaderboard rules before submitting a run.
 
-## Offline maps and mechanics
+## Maps and mechanics
 
-Use **Code → Download ZIP** for the full repository. Extract it and open either HTML file in a browser. The timer ZIP contains only the LiveSplit kit. Both maps have Russian controls and English level names. They cover all 20 levels without game artwork.
+For offline use, download the repository with **Code → Download ZIP**. Extract it and open either HTML file in a browser. The timer ZIP contains only the LiveSplit kit. Both maps have Russian controls and English level names. They cover all 20 levels without game artwork.
 
-- `maps/key-starts.html` shows possible starting locations. Choose a level and floor, then a SkullKey part or door key. A bot may have moved the key by the time you arrive.
-- `maps/ai-keys.html` predicts where a bot might hide keys. Click the cell where it made the decision. The list ranks candidates, and the bot can skip unavailable ones. This prediction comes from static analysis of the Akella release and still needs verification against recorded gameplay.
+- [Key locations](https://nabahool.github.io/necromania-speedrun/maps/key-starts.html) show possible starting locations. Choose a level and floor, then a SkullKey part or door key. A bot may have moved the key by the time you arrive.
+- [Bot hiding spots](https://nabahool.github.io/necromania-speedrun/maps/ai-keys.html) predict where a bot might hide keys. Click the cell where it made the decision. The list ranks candidates, and the bot can skip unavailable ones. This prediction comes from static analysis of the Akella release and still needs verification against recorded gameplay.
 
 ### Why sprint mana varies
 
