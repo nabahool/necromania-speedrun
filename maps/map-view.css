@@ -57,3 +57,47 @@ a{color:var(--aqua)}
 .map-tools #walk[aria-pressed=true]{color:#ceff94;background:#203d22;border-color:#95d567}
 .map-tools .walk-note{width:100%;color:#ceff94;font-size:12px}
 .map-tools #starts[aria-pressed=true]{color:#ffb6df;background:#412336;border-color:#da7db5}
+
+#fullscreen{display:grid;place-items:center;min-width:34px;padding:6px;color:var(--aqua)}
+#toggleTools,#fullscreen path:last-child,.expanded #fullscreen path:first-child{display:none}
+.expanded #toggleTools,.expanded #fullscreen path:last-child{display:block}
+.map-expanded{overflow:hidden}
+#mapScreen.expanded{
+  position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;
+  background:#0e151e;overflow:hidden;height:100%;height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+}
+.expanded main{display:block;flex:1;min-height:0;border:0;border-radius:0}
+.expanded figure{height:100%}
+.expanded aside,.expanded header>div:first-child,.expanded .walk-note,
+.expanded .bot-options>p,.expanded.map-only .map-selectors,
+.expanded.map-only .bot-options,.expanded.map-only .map-tools div:first-child{display:none}
+.expanded .map-selectors,.expanded:not(.map-only) .bot-options:not([hidden]){
+  display:flex;align-items:center;gap:12px;padding:5px 10px;
+  margin:0;overflow:auto;scrollbar-width:thin;white-space:nowrap;flex:none;flex-wrap:nowrap
+}
+.expanded .map-selectors :is(header,.between,nav,.choices,[role=group]),
+.expanded .bot-options :is(.choices,[role=group]){
+  display:flex;flex:none;flex-wrap:nowrap;margin:0;width:auto
+}
+.expanded .map-selectors small,.expanded .bot-options small{display:none}
+.expanded .map-selectors select{font-size:14px;padding:7px;max-width:22ch}
+.expanded .choices button{min-width:34px;min-height:34px;padding:3px 6px;font-size:13px;gap:4px}
+.expanded .key-bar img{width:26px;height:26px}
+.expanded .key-bar{gap:10px}
+.expanded #ranking{white-space:normal;max-width:90vw;max-height:12vh;overflow:auto}
+.expanded .map-tools{padding:5px 10px;flex:none}
+.expanded .map-tools div{flex-wrap:nowrap;white-space:nowrap}
+.expanded .map-tools div:first-child{overflow:auto;scrollbar-width:thin}
+.expanded.map-only .map-tools{position:absolute;top:8px;right:8px;border:1px solid var(--line);border-radius:8px}
+@media(max-height:500px){
+  .expanded .map-tools{flex-wrap:nowrap}
+  .expanded .map-tools [role=status]{display:none}
+}
+.expanded .key-bar :is(#parts,#doors,#parts button,#doors button){
+  display:flex;flex-wrap:nowrap;width:auto
+}
+.map-tools #fullscreen{width:34px}
+@media(min-width:901px){
+  .map-tools div:first-child button{padding-inline:7px}
+}

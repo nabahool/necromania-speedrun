@@ -23,9 +23,16 @@ class MapView {
         <button id="pins" aria-pressed="true">Markers</button>
       </div>
       <div>
+        <button id="toggleTools" aria-expanded="true">Hide controls</button>
         <button id="minus" aria-label="Zoom out">−</button>
         <button id="fit" title="Fit entire floor">Fit floor</button>
         <button id="plus" aria-label="Zoom in">+</button>
+        <button id="fullscreen" aria-label="Fullscreen" title="Fullscreen (F)" aria-keyshortcuts="F">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M2 8V2H8 M12 2H18V8 M18 12V18H12 M8 18H2V12"/>
+            <path d="M8 2V8H2 M18 8H12V2 M12 18V12H18 M2 12H8V18"/>
+          </svg>
+        </button>
       </div>
       <span class="walk-note" hidden>Green shows floor space outside fixed obstacles. Doors and character size can limit movement.</span>
       <span role="status"></span>`;
@@ -376,3 +383,51 @@ document.addEventListener('keydown', event => {
   const button = document.getElementById('floor').children[Number(digit) - 1];
   if (!event.repeat && button && button.getAttribute('aria-pressed') !== 'true') button.click();
 });
+
+// Keep the existing canvas and controls mounted, including in browsers that
+// only allow native fullscreen for video. ResizeObserver redraws the map.
+function setupFullscreen(screen, {fullscreen, toggleTools}) {
+  const active = () => screen.classList.contains('expanded');
+  function setTools(visible) {
+    screen.classList.toggle('map-only', !visible);
+    toggleTools.textContent = visible ? 'Hide controls' : 'Show controls';
+    toggleTools.setAttribute('aria-expanded', String(visible));
+  }
+  function expand(on) {
+    screen.classList.toggle('expanded', on);
+    document.documentElement.classList.toggle('map-expanded', on);
+    const label = on ? 'Exit fullscreen' : 'Fullscreen';
+    fullscreen.setAttribute('aria-label', label);
+    fullscreen.title = label + ' (F)';
+    if (!on) setTools(true);
+  }
+  toggleTools.onclick = () => setTools(screen.classList.contains('map-only'));
+  fullscreen.onclick = async () => {
+    if (document.fullscreenElement === screen) {
+      await document.exitFullscreen();
+    } else if (active()) {
+      expand(false);
+    } else {
+      expand(true);
+      if (document.fullscreenEnabled && screen.requestFullscreen) {
+        try {
+          await screen.requestFullscreen();
+        } catch {
+          // The viewport layout remains usable when fullscreen is denied.
+        }
+      }
+    }
+  };
+  document.addEventListener('fullscreenchange', () => expand(document.fullscreenElement === screen));
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.target.isContentEditable ||
+        event.target.matches('input, textarea')) return;
+    if (event.target.matches('select') && CSS.supports('selector(:open)') && event.target.matches(':open')) return;
+    if (event.key.toLowerCase() === 'f' || event.code === 'KeyF' ||
+        (event.key === 'Escape' && active() && !document.fullscreenElement)) {
+      event.preventDefault();
+      fullscreen.click();
+    }
+  });
+}
