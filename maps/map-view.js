@@ -249,3 +249,26 @@ function markChoice(group, value) {
     button.setAttribute('aria-pressed', String(Number(button.value) === value));
   }
 }
+
+function fillFloors(group, layers, select) {
+  fillChoices(group, layers.map((_, i) => i), i => i + 1, select);
+  for (const button of group.children) {
+    const digit = button.textContent;
+    button.setAttribute('aria-keyshortcuts', digit);
+    button.title = 'Press ' + digit + ' to switch to this floor';
+  }
+}
+
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey ||
+      event.metaKey || event.shiftKey) return;
+  const digit = /^Numpad[1-3]$/.test(event.code) ? event.code.slice(-1) : event.key;
+  if (!/^[1-3]$/.test(digit)) return;
+  const target = event.target;
+  if (target.isContentEditable || target.matches('input, textarea')) return;
+  // A closed level picker can retain focus after a mouse selection.
+  if (target.matches('select') && CSS.supports('selector(:open)') && target.matches(':open')) return;
+  event.preventDefault();
+  const button = document.getElementById('floor').children[Number(digit) - 1];
+  if (!event.repeat && button && button.getAttribute('aria-pressed') !== 'true') button.click();
+});
