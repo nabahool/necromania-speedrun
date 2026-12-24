@@ -9,6 +9,7 @@ class MapView {
     this.dragPoint = dragPoint;
     this.art = true;
     this.walkable = false;
+    this.showStarts = true;
     this.markers = true;
 
     const bar = document.createElement('div');
@@ -18,6 +19,7 @@ class MapView {
         <button id="photo" aria-pressed="true">Map</button>
         <button id="plan" aria-pressed="false">Schematic</button>
         <button id="walk" aria-pressed="false" title="Highlight walkable ground in green">Walkable</button>
+        <button id="starts" aria-pressed="true" title="Show hero starting positions">Starts</button>
         <button id="pins" aria-pressed="true">Markers</button>
       </div>
       <div>
@@ -39,6 +41,11 @@ class MapView {
       this.walkNote.hidden = !this.walkable;
       this.draw();
     };
+    b.starts.onclick = () => {
+      this.showStarts = !this.showStarts;
+      b.starts.setAttribute('aria-pressed', String(this.showStarts));
+      this.draw();
+    };
     b.pins.onclick = () => {this.markers = !this.markers; this.draw()};
     b.fit.onclick = () => this.fit();
     b.minus.onclick = () => this.zoom(1/1.6);
@@ -52,6 +59,10 @@ class MapView {
     if (this.key === key) {this.fit(); return}
     this.key = key;
     this.mask = null;
+    const starts = heroStarts[name.slice(0,3)];
+    this.starts = starts.map(([x,y,z],i) => ({x,y,z,number:i+1})).filter(s => s.z === layer);
+    this.controls.starts.textContent = 'Starts ' + this.starts.length + '/' + starts.length;
+    this.controls.starts.title = 'Hero starts on this floor / total on this level';
     this.objects = window.mapObjects?.[key] || [];
     const xs = cells.map(p=>p[0]), ys = cells.map(p=>p[1]);
     // Fit the playable part, including a margin for the walls, even on sparse floors.
@@ -75,6 +86,61 @@ class MapView {
     original.href = img.src;
     original.hidden = false;
     this.fit();
+  }
+
+  // Place starts before the key groups so each label has its own space.
+  placeStarts(occupied) {
+    if (!this.showStarts) return;
+    for (const start of this.starts) {
+      const ax = this.px(start.x), ay = this.py(start.y);
+      if (ax < 0 || ay < 0 || ax > this.w || ay > this.h) continue;
+      let x = ax, y = ay;
+      search: for (const radius of [0, 24, 36, 48, 64, 80, 96, 120]) {
+        for (let i=0; i<(radius ? 24 : 1); i++) {
+          const u = ax + radius*Math.sin(i*Math.PI/12);
+          const v = ay - radius*Math.cos(i*Math.PI/12);
+          if (u<11 || v<11 || u>this.w-11 || v>this.h-11) continue;
+          if (occupied.some(o => Math.abs(u-o.x)<o.w/2+12 && Math.abs(v-o.y)<o.h/2+12)) continue;
+          x = u; y = v;
+          break search;
+        }
+      }
+      this.startLabels.push({x,y,ax,ay,number:start.number});
+      occupied.push({x,y,w:20,h:20});
+    }
+  }
+
+  drawStarts() {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const {x,y,ax,ay,number} of this.startLabels) {
+      if (x!==ax || y!==ay) {
+        ctx.beginPath();
+        ctx.moveTo(ax,ay);
+        ctx.lineTo(x,y);
+        ctx.strokeStyle = '#190f20';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = '#ff9bd1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#ff9bd1';
+        ctx.fillRect(ax-2,ay-2,4,4);
+      }
+      ctx.beginPath();
+      ctx.arc(x,y,9,0,Math.PI*2);
+      ctx.strokeStyle = '#210e1f';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#ff9bd1';
+      ctx.fill();
+      ctx.fillStyle = '#210e1f';
+      ctx.fillText(number,x,y);
+    }
+    ctx.restore();
   }
 
   drawWalkable() {
@@ -163,7 +229,12 @@ class MapView {
       ctx.imageSmoothingQuality='high';
       ctx.drawImage(this.image,this.x0,this.y0,this.image.naturalWidth*this.scale,this.image.naturalHeight*this.scale);
     }
+    this.startLabels = [];
     this.paint(this);
+    if (this.showStarts) {
+      if (!this.markers) this.placeStarts([]);
+      this.drawStarts();
+    }
   }
 
   pin(x,y,selected=false,text='',approximate=false,icon=null) {

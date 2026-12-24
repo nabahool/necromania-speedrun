@@ -56,3 +56,4 @@ a{color:var(--aqua)}
 }
 .map-tools #walk[aria-pressed=true]{color:#ceff94;background:#203d22;border-color:#95d567}
 .map-tools .walk-note{width:100%;color:#ceff94;font-size:12px}
+.map-tools #starts[aria-pressed=true]{color:#ffb6df;background:#412336;border-color:#da7db5}
