@@ -14,14 +14,14 @@ class MapView {
     bar.className = 'map-tools';
     bar.innerHTML = `
       <div>
-        <button id="photo" aria-pressed="true">Карта</button>
-        <button id="plan" aria-pressed="false">Схема</button>
-        <button id="pins" aria-pressed="true">Метки</button>
+        <button id="photo" aria-pressed="true">Map</button>
+        <button id="plan" aria-pressed="false">Schematic</button>
+        <button id="pins" aria-pressed="true">Markers</button>
       </div>
       <div>
-        <button id="minus" aria-label="Отдалить">−</button>
-        <button id="fit" title="Показать весь слой">Весь слой</button>
-        <button id="plus" aria-label="Приблизить">+</button>
+        <button id="minus" aria-label="Zoom out">−</button>
+        <button id="fit" title="Fit entire floor">Fit floor</button>
+        <button id="plus" aria-label="Zoom in">+</button>
       </div>
       <span role="status"></span>`;
     canvas.before(bar);
@@ -122,8 +122,8 @@ class MapView {
     b.pins.setAttribute('aria-pressed',String(this.markers));
     b.minus.disabled=this.factor<=1;
     b.plus.disabled=this.factor>=this.maximum;
-    this.status.textContent=this.failed?'Фон недоступен. Проверь папку map-art.':
-      this.art&&!this.ready?'Загрузка карты…':'';
+    this.status.textContent=this.failed?'Background unavailable. Check the map-art folder.':
+      this.art&&!this.ready?'Loading map…':'';
     c.style.cursor=this.factor>1?'grab':'crosshair';
     if (this.photo) {
       ctx.imageSmoothingEnabled=true;

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Necromania · Где искать ключи в начале матча</title>
+<title>Necromania · Key spawn locations</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--text:#f4f3ec;--dim:#b3c0cd;--line:#344350;--gold:#ffda8e;--aqua:#77eed6}
@@ -40,14 +40,14 @@ summary{cursor:pointer}
 </style>
 <link rel="stylesheet" href="map-view.css">
 <header>
-<div><small>Necromania &nbsp; / &nbsp; Акелла &nbsp; · &nbsp; Карты кампании</small>
-<h1>Где искать ключи в начале матча</h1></div>
-<div class="between"><select id="level" aria-label="Карта"></select><select id="floor" aria-label="Слой"></select></div>
+<div><small>Necromania &nbsp; / &nbsp; Akella &nbsp; · &nbsp; Campaign maps</small>
+<h1>Key spawn locations</h1></div>
+<div class="between"><select id="level" aria-label="Level"></select><select id="floor" aria-label="Floor"></select></div>
 </header>
-<nav><div id="parts"></div><select id="other" aria-label="Ключ от двери"></select></nav>
+<nav><div id="parts"></div><select id="other" aria-label="Door key"></select></nav>
 <main>
 <figure>
-<canvas id="view" aria-label="Места возможного появления выбранного ключа. Для выбора можно воспользоваться списком объектов."></canvas>
+<canvas id="view" aria-label="Possible spawn locations for this key. Select a location from the object list."></canvas>
 
 </figure>
 <aside>
@@ -55,25 +55,25 @@ summary{cursor:pointer}
 <h2 id="heading"></h2>
 <p id="info"></p>
 <p id="hint"></p>
-<button id="zoom">Приблизить</button>
+<button id="zoom">Zoom in</button>
 <div id="list"></div>
-<p>Выбери предмет в списке. Карта приближается колёсиком или двумя пальцами. Увеличенную карту можно двигать.</p>
+<p>Select an object from the list. Scroll or pinch to zoom, then drag to pan.</p>
 </aside>
 </main>
 <footer>
-<span style="color:var(--gold)">● &nbsp;Возможное место</span>
-<span style="color:var(--aqua)">◎ &nbsp;Выбранный объект</span>
-<span>◇ &nbsp;Дверь для выбранного ключа</span>
-<a id="original" target="_blank" rel="noopener">Открыть фон ↗</a>
-<a id="related" href="ai-keys.html">Куда бот прячет ключи →</a>
+<span style="color:var(--gold)">● &nbsp;Possible spawn</span>
+<span style="color:var(--aqua)">◎ &nbsp;Selected object</span>
+<span>◇ &nbsp;Matching door</span>
+<a id="original" target="_blank" rel="noopener">Open background ↗</a>
+<a id="related" href="ai-keys.html">Bot hiding spots →</a>
 </footer>
-<details><summary>Что означают точки и числа</summary>
-<p>Числа у кнопок показывают количество мест на всей карте. Части I, II и III обозначают внутренние типы 100, 101 и 102. Нумерация в списке нужна только для этого списка. Слой 1 соответствует слою 0 в файле игры.</p>
-<p>Координаты взяты из списка стартовых мест в MPK и сверены с объектами карты по слою, X и Y. На отдельных картах игра дополнительно исключает объекты без подхода. Названия даны по именам графических ресурсов. В режиме «Карта» кольцо отмечает середину изображения предмета, в режиме «Схема» точку привязки из MPK. Координаты в списке всегда взяты из MPK.</p>
-<p>Фон собран из оригинальных изображений FC3 без динамического освещения и героев. На схеме видны клетки из таблицы расстояний. Поиск соседнего тайника и первоначальная раскладка ключей используют разные данные. Даже если здесь ровно одна точка, к моменту твоего прихода кто-то уже мог забрать ключ.</p>
+<details><summary>How to read the markers and counts</summary>
+<p>Button counts cover all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
+<p>We matched MPK spawn coordinates to objects by floor, X and Y. On some levels the game also excludes objects without an approach cell. Object names come from the graphics files. In Map view, rings mark the center of each object. In Schematic view, they mark its MPK anchor. The list always shows MPK coordinates.</p>
+<p>The background uses the original FC3 graphics without dynamic lighting or characters. The schematic shows cells from the distance table. The game uses different data for initial spawns and nearby hiding spots. Even if a key has only one spawn, a bot may take it before you arrive.</p>
 </details>
 <script src="map-art/objects.js"></script>
-<script src="map-view.js?v=2"></script>
+<script src="map-view.js?v=3"></script>
 <script>
 const maps=[
 {"title":"1-1 · Bones Of Pain","extra":3,"keys":{"4":{"spots":[[0,539,866,"rakva04"],[0,652,995,"rakva03"],[0,661,1029,"rakva03"],[0,717,1176,"rakva07"],[0,1243,1243,"bedna01"],[0,976,1084,"sudok01"],[0,984,1036,"sudok04"],[0,1008,996,"sudok02"],[0,1802,1755,"bedna04"],[0,1434,733,"sudok03"]],"raw":11,"door":[1,1074,1237]},"8":{"spots":[[1,983,1245,"rakva08"],[1,973,1345,"rakva04"],[1,978,1387,"rakva01"],[1,1262,1336,"rakva07"],[1,1240,1283,"rakva02"],[1,1151,1381,"rakva09"]],"raw":6,"door":[0,1266,725]},"1":{"spots":[[1,1278,605,"sudok04"],[1,1285,582,"sudok03"],[1,1301,625,"sudok02"],[1,1240,448,"kostra26"],[1,1163,448,"kostra24"],[1,1016,448,"kostra22"],[1,1124,448,"kostra28"]],"raw":7,"door":[0,1138,639]},"0":{"spots":[[0,1235,1504,"bedna04"],[0,1256,1630,"bedna02"],[0,1158,1547,"bedna03"],[0,1098,1502,"bedna01"],[0,1802,1755,"bedna04"],[0,1243,1243,"bedna01"]],"raw":6,"door":[0,754,575]},"100":{"spots":[[1,1016,448,"kostra22"],[1,1163,448,"kostra24"],[1,1124,448,"kostra28"],[1,1240,448,"kostra26"],[1,1270,448,"kostra18"],[1,1285,582,"sudok03"],[1,1278,605,"sudok04"],[1,1301,625,"sudok02"]],"raw":8,"door":null},"101":{"spots":[[1,983,1245,"rakva08"],[1,973,1345,"rakva04"],[1,978,1387,"rakva01"],[1,1262,1336,"rakva07"],[1,1240,1283,"rakva02"],[1,1151,1381,"rakva09"]],"raw":6,"door":null},"102":{"spots":[[0,539,866,"rakva04"],[0,652,995,"rakva03"],[0,661,1029,"rakva03"],[0,717,1176,"rakva07"],[0,980,980,"sudok02"],[0,1008,996,"sudok02"],[0,972,1004,"sudok03"],[0,984,1036,"sudok04"],[0,976,1084,"sudok01"],[0,1243,1243,"bedna01"],[0,1098,1502,"bedna01"],[0,1150,1505,"sudok02"],[0,1158,1547,"bedna03"],[0,1235,1504,"bedna04"],[0,1256,1630,"bedna02"],[0,1802,1755,"bedna04"],[0,1434,733,"sudok03"],[0,1296,406,"bedna02"],[0,1229,412,"bedna01"]],"raw":19,"door":null}},"layers":["AgMDAwQDBQMGAwcDCAMJAwoDCwMCBAMEAgUDBQQEBQQEBQUFBgQHBAYFBwUIBAkECAUJBQoECwQKBQsFAgYDBgIHAwcFBgUHBgYHBgYHBwcIBggHCgYLBgoHCwcCCAMIAgkDCQUIBQkGCAcIBgkHCQgICAkKCAsICgkLCQIKAwoCCwMLBQoFCwYKBwoGCwcLCAoICwoKCwoKCwsLAgwDDAINAw0FDAUNBgwHDAYNBw0IDAgNCgwLDAoNCw0YDRkNGg0bDRwNHQ0eDR8NIA0hDSINIw0kDSUNKA0pDSoNKw0sDS0NLg0vDQIOAw4CDwMPBA4FDgQPBQ8GDgcOBg8HDwgOCQ4IDwkPCg4LDgoPCw8MDw0PDg8PDxAPEQ8SDxMPFA8VDxYPFw8YDhkOGA8ZDxoOGw4aDxsPHA4dDhwPHQ8eDh8OHg8fDyAOIQ4gDyEPIg4jDiIPIw8kDiUOJA8lDyYOJw4mDycPKA4pDigPKQ8qDisOKg8rDywOLQ4sDy0PLg4vDi4PLw8CEAMQAhEDEQQQBRAEEQURBhAHEAYRBxEIEAkQCBEJEQoQCxAKEQsRDBANEAwRDREOEA8QDhEPERAQERAQEREREhATEBIRExEUEBUQFBEVERYQFxAWERcRGBAZEBgRGREaEBsQGhEbERwQHRAcER0RHhAfEB4RHxEgECEQIBEhESIQIxAiESMRJBAlECQRJREmECcQJhEnESgQKRAoESkRKhArECoRKxEsEC0QLBEtES4QLxAuES8RGBIZEhgTGRMaEhsSGhMbExwSHRIcEx0THhIfEh4THxMgEiESIBMhEyISIxIiEyMTJBIlEiQTJRMmEicSJhMnEygSKRIoEykTKhIrEioTKxMsEi0SLBMtEy4SLxIuEy8TGBQZFBgVGRUaFBsUGhUbFRwUHRQcFR0VHhQfFB4VHxUgFCEUIBUhFSIUIxQiFSMVJBQlFCQVJRUmFCcUJhUnFSgUKRQoFSkVKhQrFCoVKxUsFC0ULBUtFS4ULxQuFS8VGBcZFxoXGxccFx0XHhcfFyAXIRciFyMXJBclFyYXJxcpFigXKRcqFioXKxcsFy4XLxcwFzEXMhczFzQXNRc2FzcXOBc5FxgYGRgYGRkZGhgbGBoZGxkcGB0YHBkdGR4YHxgeGR8ZIBghGCAZIRkiGCMYIhkjGSQYJRgkGSUZJhgnGCYZJxkoGCkYKBkpGSoYKxgqGSsZLBgtGCwZLRkuGC8YLhkvGTAYMRgwGTEZMhgzGDIZMxk0GDUYNBk2GDcYNhk4GDkYOBk5GRAbFBsVGxgaGRoYGxkbGhobGhobGxscGh0aHBsdGx4aHxoeGx8bIBohGiAbIRsiGiMaIhsjGyQaJRokGyUbJhonGiYbJxsoGikaKBspGyoaKxoqGysbLBotGiwbLRsuGi8aLhsvGzAaMRowGzEbMhozGjIbMxs0GjQbNho2GzgaORo4GzkbDh0PHRAcERwQHREdEhwTHBIdEx0UHBUcFB0VHRYcFxwWHRcdGBwZHBgdGR0aHBscGh0bHRwcHRwcHR0dHhwfHB4dHx0gHCEcIB0hHSIcIxwiHSMdJBwlHCQdJR0mHCccJh0nHSgcKRwoHSkdKhwrHCodKx0sHC0cLB0tHS4cLxwuHS8dMBwxHDAdMR0yHDMcMh0zHTQcNRw0HTUdNhw3HDYdNx04HDkcOB05HQ4eDx4OHw8fEB4RHhAfER8SHhMeEh8THxQeFR4WHhceGB4ZHhgfGR8aHhseGh8bHxweHR4cHx0fIR8jHiIfIx8kHiQfJR8mHycfLh4vHi4fLx8wHjEeMB8xHzIeMx4yHzMfNB41HjQfNR82HjceNh83HzgeOR44HzkfDiAPIA4hDyEQIBEgECERIRIgEyASIRMhFCAUIRkgGCEZIRogGyAaIRshHCAdIBwhHSEgICEgICEhISIgIyAiISMhJCAlICQhJSEmICcgJiEnISggKSAoISkhLiAvIC4hLyEwIDEgMCExITIgMyAyITMhNCA1IDQhNSE2IDcgNiE3ITggOSA4ITkhDiIPIhAiESIQIxIiEyISIxMjFCIVIhQjFSMWIhciFiMXIxgiGSIYIxkjGiIbIhojGyMcIh0iHCMdIx4jHyMgIiEiICMhIyIiIyIiIyMjJCIlIiQjJSMmIiciJiMnIygiKSIoIykjKiIrIiojKyMsIi0iLCMtIy4iLyIuIy8jMCIxIjAjMSMyIjMiMyM0IjUiNCM1IzYiNyI2IzcjOCI5IjgjECQQJRIkEyQSJRMlFCQVJBQlFSUWJBckGCQZJBglGSUaJBskGiUbJRwkHSQcJR0lIiQjJCIlIyUkJCUkJCUlJSYkJyQmJSclKCQpJCglKSUqJCskKiUrJSwkLSQsJS0lLiQvJC4lLyUwJDEkMCUxJTIkMyQyJTMlNCQ1JDQlNSU2JDckNiU3JTglOSUOJg8mDicPJxAmESYQJxEnEiYTJhInEycUJhUmFCcVJxYnFycYJhkmGCcZJxomGyYaJxsnHCYdJhwnHScjJiMnJCYlJiQnJScoJyknKicrJywnLScvJi4nLycwJjAnMScyJjMmMiczJzQmNSY0JzUnNiY3JjYnNyc4JjkmOCc5Jw4oDygOKQ8pECgRKBApESkSKBMoEikTKRQoFSgUKRUpFigXKBYpFykYKBkoGCkZKRooGygaKRspHCgdKBwpHSkeKB8oHikfKSAoISggKSEpIigjKCIpIykkKCUoJCklKSYoJygmKScpKCgpKCgpKSkqKCsoKikrKSwoLSgsKS0pLigvKC4pLykwKDEoMCkxKTIoMygyKTMpNCg1KDQpNSk2KDcoNik3KTgoOSg4KTkpDisPKxArESsTKhIrEysUKhQrFSsWKxcrGCoZKhgrGSsaKhsqGisbKxwqHSocKx0rHisfKyArISsiKyMrJCslKyYqJyomKycrKCopKigrKSsqKisqKisrKywqLSosKy0rLiovKi4rLyswKjEqMCsxKzIqMyoyKzMrNCo1KjQrNSs2KjcqNis3KzgqOSo4KzkrDiwPLA4tDy0QLBEsEC0RLRIsEywSLRMtFCwVLBQtFS0WLBcsFi0XLRgsGSwYLRktGiwbLBotGy0cLB0sHC0dLR4sHyweLR8tICwhLCAtIS0iLCMsIi0jLSQsJSwkLSUtJiwnLCYtJy0oLCksKC0pLSosKywqLSstLCwtLCwtLS0uLC8sLi0vLTAsMSwwLTEtMiwzLDItMy00LDUsNC01LTYsNyw2LTctOCw5LDgtOS0fLh4vHy8gLiAvIS8mLicuKC4pLigvKS8qLisuKi8rLywuLS4sLy0vLi4vLi4vLy8wLjEuMC8xLzIvMy81LjQvNS82LjYvNy84LzkvHjAfMB4xHzEgMCEwIDEhMSIwIzAiMSMxJjAnMCYxJzEoMCkwKDEpMSowKzAqMSsxLDAtMCwxLTEuMC8wLjEvMTAwMTAwMTExMjAzMDIxMzE0MDUwNDE1MTYwNzA2MTcxODA5MDgxOTEeMh8yHjMfMyAyITIgMyEzIjIjMiIzIzMkMiUyJDMlMyYzKjMrMywzLTMuMy8zMDMxMzIyMzIyMzMzNDI1MjQzNTM2MjcyNjM3MzgyOTI4MzkzIzQjNSQ0JTQkNSU1JjQnNCY1JzUoNCk0KDUpNSo0KzQqNSs1LDQtNCw1LTUuNC80LjUvNTA0MTQwNTE1MjQzNDI1MzU0NDU0NDU1NTY0NzQ2NTc1ODQ5NDg1OTUeNx83IzckNiU2JDclNyY2JzYmNyc3KDYpNig3KTcqNis2KjcrNyw2LTYsNy03LjYvNi43LzcwNjE2MDcxNzI2MzYyNzM3NDY1NjQ3NTc2Njc2Njc3Nzg2OTYeOB84HjkfOSA4ITggOSE5IjgjOCI5IzkkOCU4JDklOSY4JzgmOSc5KDgpOCg5KTkqOCs4KjkrOSw4LTgsOS05LjgvOC45LzkwODE4MDkxOTI4MzgyOTM5NDg1ODQ5NTk2ODc4Njk3OTg4OTg4OTk5","Hg8fDyAPIQ8iDyMPJA8lDyYPJw8oDx4QHxAeER8RIBAhECARIREiECMQIhEjESQQJRAkESURJhAnECYRJxEoECgRKREfEyASIRIgEyETIhIjEiITIxMkEiUSJBMlEyYSJxImEycTHxQeFR8VIBQhFCAVIRUiFCMUIhUjFSQUJRQkFSUVJhQnFCYVJxUoFCkUKBUpFR4WHxYeFx8XIBYhFiAXIRciFiMWIhcjFyQWJRYkFyUXJhYnFiYXJxcoFikWKBcpFx4YHxgeGR8ZIBghGCAZIRkiGCMYIhkjGSQYJRgkGSUZJhgnGCYZJxkoGCkYKBkpGSoZKxksGS0ZLhkvGTAZMRkyGTMZNBk4GTkZHhsfGyAbIRsiGyMbJBslGycaJhsnGygaKBspGyoaKxoqGysbLBotGiwbLRsuGi8aLhsvGzAaMRowGzEbMhozGjIbMxs0GjQbNho2GzgaORo4GzkbHhwfHB4dHx0gHCEcIB0hHSIcIxwiHSMdJBwlHCQdJR0mHCccJh0nHSgcKRwoHSkdKhwrHCodKx0sHC0cLB0tHS4cLxwuHS8dMBwxHDAdMR0yHDMcMh0zHTQcNB02HDYdOBw5HDgdOR0eHx8fIB8hHyMeIh8jHyQeJB8lHyYfJx8qHiseKh8rHyweLR4sHy0fLh4vHi4fLx8wHjEeMB8xHzIeMx4yHzMfNB40HzUfNh42HzcfOB45HjgfOR8eIB8gHiEfISAgISAgISEhIiAjICIhIyEkICUgJCElISYgJyAmISchKCApICghKSEqICsgKiErISwgLSAsIS0hLiAvIC4hLyEwIDEgMCExITIgMyAyITMhNCA1IDQhNSE2IDcgNiE3ITggOSA4ITkhEiMTIxQjFSMWIxcjGCMZIxojGyMcIx0jHiIfIh4jHyMgIiEiICMhIyIiIyIiIyMjJCIlIiQjJSMmIiciJiMnIygiKSIoIykjECQQJRIkEyQSJRMlFCQVJBQlFSUWJBckFiUXJRgkGSQYJRklGiQbJBolGyUcJB0kHCUdJR4kHyQeJR8lICQhJCAlISUiJCMkIiUjJSQkJSQkJSUlJiQnJCYlJyUoJCkkKCUpJRAmECcSJhMmEicTJxQmFSYUJxUnFiYXJhYnFycYJhkmGCcZJxomGyYaJxsnHCYdJhwnHScgJyEnIyYiJyMnJCYkJyUnDikPKRAoECkRKRIoEygSKRMpFCgVKBQpFSkWKBcoFikXKRgoGSgYKRkpGigbKBopGykcKB0oHCkdKR4pHykgKCEoICkhKSIoIygiKSMpJCglKCQpJSkmKCYpDioPKg4rDysQKhEqECsRKxIqEyoSKxMrFCoVKhQrFSsWKhcqFisXKxgqGSoYKxkrGiobKhorGyscKh0qHCsdKyEqISsiKiMqIisjKyQqJSolKyYqJisOLA8sDi0PLRAsESwQLREtEiwTLBItEy0ULBUsFC0VLRYsFywWLRctGCwZLBgtGS0aLBssGi0bLRwsHSwcLR0tHiwfLB4tHy0gLCEsIC0hLSIsIywiLSMtJSwlLSYsJywmLSctKCwpLCgtKS0="]},
@@ -99,18 +99,18 @@ const maps=[
 ];
 const $=id=>document.getElementById(id);
 const level=$('level'),floors=$('floor'),other=$('other'),cv=$('view'),ctx=cv.getContext('2d');
-const labels={vaza:'Ваза',muslicka:'Ракушка',haluz:'Ветка',kostra:'Скелет',bedna:'Ящик',sudok:'Бочка',rakva:'Гроб',kotlik:'Котелок',oltar:'Алтарь',kmen:'Ствол',kmen_o:'Ствол',stone:'Камень',hrob:'Могила',zdochlina:'Туша',ohnisko:'Кострище',ohnisko_p:'Кострище',stlp_ohen_misky:'Чаша с огнём',odkladac:'Тайник'};
-const part=t=>'Часть '+['I','II','III'][t-100];
+const labels={vaza:'Vase',muslicka:'Seashell',haluz:'Branch',kostra:'Skeleton',bedna:'Chest',sudok:'Barrel',rakva:'Coffin',kotlik:'Pot',oltar:'Altar',kmen:'Tree trunk',kmen_o:'Tree trunk',stone:'Stone',hrob:'Grave',zdochlina:'Carcass',ohnisko:'Fire pit',ohnisko_p:'Fire pit',stlp_ohen_misky:'Brazier',odkladac:'Hiding spot'};
+const part=t=>'Part '+['I','II','III'][t-100];
 const nameOf=s=>labels[s.replace(/[\d_ ]+$/,'')]||s;
 let map,key,type,plane,spots,cells,pick=-1,marks=[];
 const view=new MapView(cv,draw,clickMap);
 const initial=new URLSearchParams(location.search);
 function changeMap(){
  map=maps[level.selectedIndex];
- floors.replaceChildren(...map.layers.map((_,i)=>new Option('Слой '+(i+1),i)));
+ floors.replaceChildren(...map.layers.map((_,i)=>new Option('Floor '+(i+1),i)));
  floors.disabled=map.layers.length<2;
  const doors=Object.keys(map.keys).map(Number).filter(n=>n<100);
- other.replaceChildren(new Option('Ключи от дверей',''),...doors.map(n=>new Option('Ключ '+n+' · '+map.keys[n].spots.length,n)));
+ other.replaceChildren(new Option('Door keys',''),...doors.map(n=>new Option('Key '+n+' · '+map.keys[n].spots.length,n)));
  $('parts').replaceChildren(...[100,101,102].map(n=>{
    const b=document.createElement('button');
    b.innerHTML=part(n)+' <strong>'+map.keys[n].spots.length+'</strong>';
@@ -128,19 +128,19 @@ function changePlane(){
  plane=floors.selectedIndex;pick=-1;
  $('related').href='ai-keys.html?level='+level.selectedIndex+'&layer='+plane;
  spots=key.spots.filter(s=>s[0]===plane).sort((a,b)=>a[2]-b[2]||a[1]-b[1]);
- const label=type>=100?'SkullKey · '+part(type):'Дверной ключ';
- $('kind').textContent=label+' · код '+type;
- $('heading').textContent= 'Мест на слое — '+spots.length+' из '+key.spots.length;
- $('info').textContent=key.spots.length===1?'В начале матча для этого ключа найдено только одно место.':'Игра выбирает одно из возможных мест. Приоритет получают свободные тайники.';
+ const label=type>=100?'SkullKey · '+part(type):'Door key';
+ $('kind').textContent=label+' · ID '+type;
+ $('heading').textContent= 'Locations on this floor · '+spots.length+' of '+key.spots.length;
+ $('info').textContent=key.spots.length===1?'This key has only one known spawn location.':'The game picks one location at random, giving priority to empty hiding spots.';
  const hint=[];
- if(!spots.length)hint.push('Проверь слой '+[...new Set(key.spots.map(s=>s[0]+1))].join(' или ')+'.');
- if(map.extra)hint.push('Число точек служит верхней границей. Часть объектов может быть недоступна.');
- if(key.raw>key.spots.length)hint.push('Исключено координат без объекта — '+(key.raw-key.spots.length)+'.');
+ if(!spots.length)hint.push('Check floor '+[...new Set(key.spots.map(s=>s[0]+1))].join(' or ')+'.');
+ if(map.extra)hint.push('This count is an upper limit. Some objects may be inaccessible.');
+ if(key.raw>key.spots.length)hint.push('Unmatched coordinates excluded · '+(key.raw-key.spots.length)+'.');
  $('hint').textContent=hint.join(' ');
  $('list').replaceChildren(...spots.map(([l,x,y,id],i)=>{
    const b=document.createElement('button');
    b.innerHTML='<span>'+(i+1)+'</span><span>'+nameOf(id)+'<em>X '+x+' · Y '+y+'</em></span>';
-   b.title=id;b.onclick=()=>select(i);return b;
+   b.title=nameOf(id);b.onclick=()=>select(i);return b;
  }));
  $('list').scrollTop=0;
  const pts=atob(map.layers[plane]);cells=[];
@@ -168,7 +168,7 @@ function draw(v){
  const {scale}=v;
  const px=x=>v.px(x),py=y=>v.py(y);
  [...$('list').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(pick===i)));
- $('zoom').textContent=pick>=0?'Приблизить №'+(pick+1):'Приблизить места';
+ $('zoom').textContent=pick>=0?'Zoom to #'+(pick+1):'Zoom to locations';
  $('zoom').disabled=spots.length===0;
  if(!v.photo){
    ctx.fillStyle='#305163';
