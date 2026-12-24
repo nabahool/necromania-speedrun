@@ -40,7 +40,7 @@ summary{cursor:pointer}
 <header>
 <div><small>Necromania &nbsp; / &nbsp; Akella &nbsp; · &nbsp; Campaign maps</small>
 <h1>Key spawn locations</h1></div>
-<div class="between"><select id="level" aria-label="Level"></select><div class="choices"><small>Floor</small><div id="floor" role="group" aria-label="Floor"></div></div></div>
+<div class="between"><button id="all" aria-pressed="false">All keys</button><select id="level" aria-label="Level"></select><div class="choices"><small>Floor</small><div id="floor" role="group" aria-label="Floor"></div></div></div>
 </header>
 <nav class="key-bar" aria-label="Keys">
   <div class="choices"><small>SkullKey</small><div id="parts" role="group" aria-label="SkullKey parts"></div></div>
@@ -58,7 +58,7 @@ summary{cursor:pointer}
 <p id="hint"></p>
 <button id="zoom">Zoom in</button>
 <div id="list"></div>
-<p>Select an object from the list. Scroll or pinch to zoom, then drag to pan.</p>
+<p>Select a door to see its key locations. Scroll or pinch to zoom, then drag to pan.</p>
 </aside>
 </main>
 <footer>
@@ -69,7 +69,7 @@ summary{cursor:pointer}
 <a id="related" href="ai-keys.html">Bot hiding spots →</a>
 </footer>
 <details><summary>How to read the markers and counts</summary>
-<p>Diamonds show every locked door on this floor. Each icon shows the key that opens it. The matching diamond turns teal when you select a door key. Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
+<p>In All keys, grouped icons show alternative spawns for the same object. A line connects a displaced group to its exact location. Click an icon to filter by key. Diamonds show every locked door on this floor. Each icon shows the key that opens it. The matching diamond turns teal when you select a door key. Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
 <p>We matched MPK spawn coordinates to objects by floor, X and Y. On some levels the game also excludes objects without an approach cell. Object names come from the graphics files. In Map view, key icons mark the center of each object. In Schematic view, they mark its MPK anchor. The list always shows MPK coordinates.</p>
 <p>The background uses the original FC3 graphics without dynamic lighting or characters. The schematic shows cells from the distance table. The game uses different data for initial spawns and nearby hiding spots. Even if a key has only one spawn, a bot may take it before you arrive.</p>
 </details>
@@ -104,6 +104,16 @@ const labels={vaza:'Vase',muslicka:'Seashell',haluz:'Branch',kostra:'Skeleton',b
 const part=t=>'Part '+['I','II','III'][t-100];
 const nameOf=s=>labels[s.replace(/[\d_ ]+$/,'')]||s;
 let map,key,keyIcon,doors,type,plane,spots,cells,pick=-1,marks=[];
+const icons=new Map();
+let groups,iconHits=[];
+const offsets=[[0,0]];
+for(let r=6;r<=144;r+=6){
+ for(let j=0;j<24;j++){
+   const angle=j*Math.PI/12;
+   offsets.push([r*Math.cos(angle),r*Math.sin(angle)]);
+ }
+}
+$('all').onclick=()=>choose(-1);
 const view=new MapView(cv,draw,clickMap);
 const initial=new URLSearchParams(location.search);
 function changeMap(){
@@ -114,33 +124,34 @@ function changeMap(){
  fillChoices($('parts'), [100,101,102], part, choose, count);
  fillChoices($('doors'), doorKeys, n=>n, choose, count);
  // MAPKEYS frames 0–8 and inventory fragments 21–23, named by key ID.
- for(const button of document.querySelectorAll('.key-bar button')){
+ icons.clear();
+ for(const button of document.querySelectorAll('.key-bar .choices button')){
    const icon=document.createElement('img');
    if(Number(button.value)<100)icon.style.filter='sepia(1) saturate(5) hue-rotate(7deg) brightness(1.12)';
-   icon.onload=()=>{if(icon===keyIcon || Number(button.value)<100)view.draw()};
+   icon.onload=()=>{if(type===-1 || icon===keyIcon || Number(button.value)<100)view.draw()};
    icon.src='keys/'+button.value+'.webp';
    icon.alt='';
    icon.draggable=false;
+   icons.set(Number(button.value),icon);
    button.prepend(icon);
  }
- doors=doorKeys.map((id,i)=>({
-   id, location:map.keys[id].door, icon:$('doors').children[i].querySelector('img')
+ doors=doorKeys.map(id=>({
+   id, location:map.keys[id].door, icon:icons.get(id)
  }));
  plane=undefined;
- choose(type>=100?type:100);
+ choose(type===-1 || type>=100?type:100);
 }
 function choose(n){
  type=n;key=map.keys[n];
+ $('all').setAttribute('aria-pressed',String(n===-1));
  markChoice($('parts'),n);
  markChoice($('doors'),n);
- keyIcon=document.querySelector('.key-bar button[aria-pressed=true] img');
+ keyIcon=icons.get(n);
+ if(n===-1)return changePlane(plane??0);
  changePlane(key.spots.some(s=>s[0]===plane) ? plane : key.spots[0][0]);
 }
-function changePlane(index){
- plane=index;pick=-1;
- markChoice(floors,plane);
- $('related').href='ai-keys.html?level='+level.selectedIndex+'&layer='+plane;
- spots=key.spots.filter(s=>s[0]===plane).sort((a,b)=>a[2]-b[2]||a[1]-b[1]);
+function describeKey(){
+ spots=key.spots.filter(s=>s[0]===plane);
  const label=type>=100?'SkullKey · '+part(type):'Door key';
  $('kind').textContent=label+' · ID '+type;
  $('heading').textContent= 'Locations on this floor · '+spots.length+' of '+key.spots.length;
@@ -150,15 +161,45 @@ function changePlane(index){
  if(map.extra)hint.push('This count is an upper limit. Some objects may be inaccessible.');
  if(key.raw>key.spots.length)hint.push('Unmatched coordinates excluded · '+(key.raw-key.spots.length)+'.');
  $('hint').textContent=hint.join(' ');
+}
+function changePlane(index){
+ const sameFloor=plane===index;
+ plane=index;pick=-1;
+ markChoice(floors,plane);
+ $('related').href='ai-keys.html?level='+level.selectedIndex+'&layer='+plane;
+ if(type===-1){
+   groups=new Map();
+   for(const id of icons.keys()){
+     for(const spot of map.keys[id].spots){
+       if(spot[0]!==plane)continue;
+       const pos=spot[1]+','+spot[2];
+       if(!groups.has(pos))groups.set(pos,{spot,ids:[]});
+       groups.get(pos).ids.push(id);
+     }
+   }
+   spots=Array.from(groups.values(),g=>g.spot);
+   $('kind').textContent='All keys · Floor '+(plane+1);
+   $('heading').textContent=spots.length+' possible locations';
+   $('info').textContent='Grouped icons show which keys can spawn in the same object. Select an icon or a door to see just that key.';
+   $('hint').textContent='';
+ }else{
+   describeKey();
+ }
+ spots.sort((a,b)=>a[2]-b[2]||a[1]-b[1]);
  $('list').replaceChildren(...spots.map(([l,x,y,id],i)=>{
    const b=document.createElement('button');
    b.innerHTML='<span>'+(i+1)+'</span><span>'+nameOf(id)+'<em>X '+x+' · Y '+y+'</em></span>';
+   if(type===-1){
+     const names=groups.get(x+','+y).ids.map(n=>n>=100?part(n):'Key '+n);
+     b.lastChild.appendChild(document.createElement('em')).textContent=names.join(' · ');
+   }
    b.title=nameOf(id);b.onclick=()=>select(i);return b;
  }));
  $('list').scrollTop=0;
+ view.markers=true;
+ if(sameFloor)return view.draw();
  const pts=atob(map.layers[plane]);cells=[];
  for(let i=0;i<pts.length;i+=2)cells.push([32*pts.charCodeAt(i)+16,32*pts.charCodeAt(i+1)+16]);
- view.markers=true;
  view.load(map.title,plane,cells);
 }
 function position([l,x,y]){
@@ -189,14 +230,77 @@ function draw(v){
  }
  marks=spots.map(s=>{const [x,y]=position(s);return [px(x),py(y)]});
  if(!v.markers)return;
- marks.forEach(([x,y],i)=>{if(i!==pick)v.pin(x,y,false,'',false,keyIcon)});
+ iconHits=[];
+ if(type===-1)drawOverview();
+ else marks.forEach(([x,y],i)=>{if(i!==pick)v.pin(x,y,false,'',false,keyIcon)});
  for(const {id,location,icon} of doors){
    if(location?.[0]===plane)drawDoor(px(location[1]),py(location[2]),icon,id===type);
  }
- if(pick>=0)v.pin(...marks[pick],true,pick+1,false,keyIcon);
+ if(type!==-1 && pick>=0)v.pin(...marks[pick],true,pick+1,false,keyIcon);
+}
+function drawOverview(){
+ const size=Math.min(26,10+view.scale*16);
+ // Reserve the door diamonds first. Pack nearby groups around their anchors.
+ const occupied=[];
+ for(const {location} of doors){
+   if(location?.[0]!==plane)continue;
+   const r=doorRadius(false);
+   occupied.push({x:view.px(location[1]),y:view.py(location[2]),w:2*r,h:2*r});
+ }
+ const boxes=marks.map(([ax,ay],i)=>{
+   const [,a,b]=spots[i];
+   const ids=groups.get(a+','+b).ids;
+   const cols=Math.min(3,ids.length);
+   const w=cols*size,h=Math.ceil(ids.length/cols)*size;
+   let x=ax,y=ay;
+   // At full extent, keep labels within the canvas. When panning, let them
+   // move off screen with their anchors.
+   for(const [dx,dy] of offsets){
+     const u=ax+dx,v=ay+dy;
+     if(view.factor===1 && (u<w/2+3 || u>view.w-w/2-3 || v<h/2+3 || v>view.h-h/2-3))continue;
+     if(occupied.some(o=>Math.abs(u-o.x)<(w+o.w)/2+6 && Math.abs(v-o.y)<(h+o.h)/2+6))continue;
+     x=u;y=v;break;
+   }
+   occupied.push({x,y,w,h});
+   return {x,y,w,h,ids,cols,i,ax,ay};
+ });
+ ctx.save();
+ for(const {x,y,ax,ay} of boxes){
+   if(x===ax && y===ay)continue;
+   ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(x,y);
+   ctx.strokeStyle='#090d13';ctx.lineWidth=3;ctx.stroke();
+   ctx.strokeStyle='#ffda8e';ctx.lineWidth=1;ctx.stroke();
+   ctx.fillStyle='#ffda8e';ctx.fillRect(ax-2,ay-2,4,4);
+ }
+ ctx.restore();
+ for(const box of boxes)drawGroup(box,size);
+}
+function drawGroup({x,y,w,h,ids,cols,i},size){
+ ctx.save();
+ ctx.beginPath();
+ ctx.roundRect(x-w/2-2,y-h/2-2,w+4,h+4,4);
+ ctx.fillStyle='#0c1521';
+ ctx.fill();
+ ctx.strokeStyle=i===pick?'#77ffdf':'#ffce67';
+ ctx.lineWidth=i===pick?2.5:1;
+ ctx.stroke();
+ ids.forEach((id,j)=>{
+   const icon=icons.get(id);
+   const cx=x-w/2+(j%cols+.5)*size,cy=y-h/2+(Math.floor(j/cols)+.5)*size;
+   iconHits.push({id,cx,cy,r:size/2});
+   if(!icon.naturalWidth)return;
+   const scale=size/Math.max(icon.naturalWidth,icon.naturalHeight);
+   const iw=icon.naturalWidth*scale,ih=icon.naturalHeight*scale;
+   ctx.filter=icon.style.filter||'none';
+   ctx.drawImage(icon,cx-iw/2,cy-ih/2,iw,ih);
+ });
+ ctx.restore();
+}
+function doorRadius(active){
+ return Math.min(22,12+view.scale*10)+(active?2:0);
 }
 function drawDoor(x,y,icon,active){
- const r=Math.min(22,12+view.scale*10)+(active?2:0);
+ const r=doorRadius(active);
  ctx.save();
  ctx.translate(x,y);
  ctx.beginPath();
@@ -218,6 +322,19 @@ function drawDoor(x,y,icon,active){
  ctx.restore();
 }
 function clickMap(x,y){
+ let nearest=null,distance=Infinity;
+ for(const {id,location} of doors){
+   if(location?.[0]!==plane)continue;
+   const delta=Math.abs(view.px(location[1])-x)+Math.abs(view.py(location[2])-y);
+   if(delta<=doorRadius(id===type)+2 && delta<distance){
+     nearest=id;distance=delta;
+   }
+ }
+ if(nearest!==null)return choose(nearest);
+ for(let i=iconHits.length-1;i>=0;i--){
+   const {id,cx,cy,r}=iconHits[i];
+   if(Math.abs(x-cx)<=r && Math.abs(y-cy)<=r)return choose(id);
+ }
  const distances=marks.map(([a,b])=>Math.hypot(a-x,b-y));
  const d=Math.min(...distances);
  if(d<=Math.max(17,Math.min(34,view.scale*24)))select(distances.indexOf(d));
