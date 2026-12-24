@@ -38,6 +38,23 @@ summary{cursor:pointer}
 #floor button{position:relative}
 #floor .has-key::after{content:"";position:absolute;bottom:3px;width:5px;height:5px;background:currentColor;border-radius:50%}
 #floor .has-key[aria-pressed=false]{border-color:var(--aqua);color:var(--aqua)}
+
+.bot-options{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 10px}
+.bot-options[hidden]{display:none}
+.bot-options button{font-size:13px;padding:5px 8px;min-height:32px}
+#routeStarts button{min-width:32px;color:#ffb6df}
+#routeStarts [aria-pressed=true]{background:#52233b;border-color:#ff9bd1}
+#routeSteps button{color:var(--aqua)}
+#hideResult{color:var(--gold)}
+#hideOptions details{margin:0;font-size:14px}
+@media(max-width:780px){
+ #routeOptions{gap:4px 8px}
+ #routeOptions small{display:none}
+ #routeOptions button{font-size:12px;padding:4px 6px;min-height:34px}
+ #routeSteps{display:flex;flex-wrap:wrap;gap:4px}
+ #hideOptions{gap:2px}
+ #hideOptions p,#hideResult{font-size:13px}
+}
 </style>
 <link rel="stylesheet" href="map-view.css?v=10">
 <header>
@@ -49,6 +66,16 @@ summary{cursor:pointer}
   <div class="choices"><small>SkullKey</small><div id="parts" role="group" aria-label="SkullKey parts"></div></div>
   <div class="choices"><small>Door keys</small><div id="doors" role="group" aria-label="Door keys"></div></div>
 </nav>
+<div class="bot-options" id="routeOptions" hidden>
+ <small>Bot start</small>
+ <div class="choices"><div id="routeStarts" role="group" aria-label="Bot start"></div></div>
+ <small>Estimated stops</small>
+ <div class="choices" id="routeSteps" role="group" aria-label="Estimated stops"></div>
+</div>
+<div class="bot-options" id="hideOptions" hidden>
+ <p>Click the ground to position the bot ◆. Gold circles mark hiding spots.</p>
+ <details><summary id="hideResult" aria-live="polite"></summary><p id="ranking"></p></details>
+</div>
 <main>
 <figure>
 <canvas id="view" aria-label="Possible spawn locations for this key. Select a location from the object list."></canvas>
@@ -73,6 +100,10 @@ summary{cursor:pointer}
 <a id="related" href="ai-keys.html">Bot hiding spots →</a>
 <a id="routes" href="bot-routes.html">Bot routes →</a>
 </footer>
+<details><summary>How bot routes and hiding spots work</summary>
+<p><b>Bot routes</b> estimates up to three search targets. Pick a pink start number and follow the dashed arrows. ↕ marks a floor change. Select a stop to switch floors. Fights, pickups and blocked doors can change the route.</p>
+<p><b>Hiding spots</b> predicts where a bot might stash all its keys. It usually needs less than 15 mana and no other visible hero. The shaded cells share the first choice. The bot skips unavailable spots and ignores path scores above 400. A dashed circle marks an approximate location.</p>
+</details>
 <details><summary>How to read the markers and counts</summary>
 <p>Grouped icons show alternative spawns for the same object. A line connects a displaced group to its exact location. Click an icon to highlight its possible locations. Dots on floor buttons show where the key can spawn. Diamonds show every locked door on this floor. Each icon shows the key that opens it. The matching diamond turns teal when you select a door key. Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
 <p>We matched MPK spawn coordinates to objects by floor, X and Y. On some levels the game also excludes objects without an approach cell. Object names come from the graphics files. In Map view, key icons mark the center of each object. In Schematic view, they mark its MPK anchor. The list always shows MPK coordinates.</p>
@@ -82,9 +113,12 @@ summary{cursor:pointer}
 </details>
 <script src="map-art/objects.js"></script>
 <script src="hero-starts.js"></script>
+<script src="bot-levels.js"></script>
+<script src="bot-paths.js"></script>
+<script src="bot-overlays.js"></script>
 <script src="map-view.js?v=10"></script>
 <script>
-const maps=[
+const keyMaps=[
 {"title":"1-1 · Bones Of Pain","extra":3,"keys":{"4":{"spots":[[0,539,866,"rakva04"],[0,652,995,"rakva03"],[0,661,1029,"rakva03"],[0,717,1176,"rakva07"],[0,1243,1243,"bedna01"],[0,976,1084,"sudok01"],[0,984,1036,"sudok04"],[0,1008,996,"sudok02"],[0,1802,1755,"bedna04"],[0,1434,733,"sudok03"]],"raw":11,"door":[1,1074,1237]},"8":{"spots":[[1,983,1245,"rakva08"],[1,973,1345,"rakva04"],[1,978,1387,"rakva01"],[1,1262,1336,"rakva07"],[1,1240,1283,"rakva02"],[1,1151,1381,"rakva09"]],"raw":6,"door":[0,1266,725]},"1":{"spots":[[1,1278,605,"sudok04"],[1,1285,582,"sudok03"],[1,1301,625,"sudok02"],[1,1240,448,"kostra26"],[1,1163,448,"kostra24"],[1,1016,448,"kostra22"],[1,1124,448,"kostra28"]],"raw":7,"door":[0,1138,639]},"0":{"spots":[[0,1235,1504,"bedna04"],[0,1256,1630,"bedna02"],[0,1158,1547,"bedna03"],[0,1098,1502,"bedna01"],[0,1802,1755,"bedna04"],[0,1243,1243,"bedna01"]],"raw":6,"door":[0,754,575]},"100":{"spots":[[1,1016,448,"kostra22"],[1,1163,448,"kostra24"],[1,1124,448,"kostra28"],[1,1240,448,"kostra26"],[1,1270,448,"kostra18"],[1,1285,582,"sudok03"],[1,1278,605,"sudok04"],[1,1301,625,"sudok02"]],"raw":8,"door":null},"101":{"spots":[[1,983,1245,"rakva08"],[1,973,1345,"rakva04"],[1,978,1387,"rakva01"],[1,1262,1336,"rakva07"],[1,1240,1283,"rakva02"],[1,1151,1381,"rakva09"]],"raw":6,"door":null},"102":{"spots":[[0,539,866,"rakva04"],[0,652,995,"rakva03"],[0,661,1029,"rakva03"],[0,717,1176,"rakva07"],[0,980,980,"sudok02"],[0,1008,996,"sudok02"],[0,972,1004,"sudok03"],[0,984,1036,"sudok04"],[0,976,1084,"sudok01"],[0,1243,1243,"bedna01"],[0,1098,1502,"bedna01"],[0,1150,1505,"sudok02"],[0,1158,1547,"bedna03"],[0,1235,1504,"bedna04"],[0,1256,1630,"bedna02"],[0,1802,1755,"bedna04"],[0,1434,733,"sudok03"],[0,1296,406,"bedna02"],[0,1229,412,"bedna01"]],"raw":19,"door":null}},"layers":["AgMDAwQDBQMGAwcDCAMJAwoDCwMCBAMEAgUDBQQEBQQEBQUFBgQHBAYFBwUIBAkECAUJBQoECwQKBQsFAgYDBgIHAwcFBgUHBgYHBgYHBwcIBggHCgYLBgoHCwcCCAMIAgkDCQUIBQkGCAcIBgkHCQgICAkKCAsICgkLCQIKAwoCCwMLBQoFCwYKBwoGCwcLCAoICwoKCwoKCwsLAgwDDAINAw0FDAUNBgwHDAYNBw0IDAgNCgwLDAoNCw0YDRkNGg0bDRwNHQ0eDR8NIA0hDSINIw0kDSUNKA0pDSoNKw0sDS0NLg0vDQIOAw4CDwMPBA4FDgQPBQ8GDgcOBg8HDwgOCQ4IDwkPCg4LDgoPCw8MDw0PDg8PDxAPEQ8SDxMPFA8VDxYPFw8YDhkOGA8ZDxoOGw4aDxsPHA4dDhwPHQ8eDh8OHg8fDyAOIQ4gDyEPIg4jDiIPIw8kDiUOJA8lDyYOJw4mDycPKA4pDigPKQ8qDisOKg8rDywOLQ4sDy0PLg4vDi4PLw8CEAMQAhEDEQQQBRAEEQURBhAHEAYRBxEIEAkQCBEJEQoQCxAKEQsRDBANEAwRDREOEA8QDhEPERAQERAQEREREhATEBIRExEUEBUQFBEVERYQFxAWERcRGBAZEBgRGREaEBsQGhEbERwQHRAcER0RHhAfEB4RHxEgECEQIBEhESIQIxAiESMRJBAlECQRJREmECcQJhEnESgQKRAoESkRKhArECoRKxEsEC0QLBEtES4QLxAuES8RGBIZEhgTGRMaEhsSGhMbExwSHRIcEx0THhIfEh4THxMgEiESIBMhEyISIxIiEyMTJBIlEiQTJRMmEicSJhMnEygSKRIoEykTKhIrEioTKxMsEi0SLBMtEy4SLxIuEy8TGBQZFBgVGRUaFBsUGhUbFRwUHRQcFR0VHhQfFB4VHxUgFCEUIBUhFSIUIxQiFSMVJBQlFCQVJRUmFCcUJhUnFSgUKRQoFSkVKhQrFCoVKxUsFC0ULBUtFS4ULxQuFS8VGBcZFxoXGxccFx0XHhcfFyAXIRciFyMXJBclFyYXJxcpFigXKRcqFioXKxcsFy4XLxcwFzEXMhczFzQXNRc2FzcXOBc5FxgYGRgYGRkZGhgbGBoZGxkcGB0YHBkdGR4YHxgeGR8ZIBghGCAZIRkiGCMYIhkjGSQYJRgkGSUZJhgnGCYZJxkoGCkYKBkpGSoYKxgqGSsZLBgtGCwZLRkuGC8YLhkvGTAYMRgwGTEZMhgzGDIZMxk0GDUYNBk2GDcYNhk4GDkYOBk5GRAbFBsVGxgaGRoYGxkbGhobGhobGxscGh0aHBsdGx4aHxoeGx8bIBohGiAbIRsiGiMaIhsjGyQaJRokGyUbJhonGiYbJxsoGikaKBspGyoaKxoqGysbLBotGiwbLRsuGi8aLhsvGzAaMRowGzEbMhozGjIbMxs0GjQbNho2GzgaORo4GzkbDh0PHRAcERwQHREdEhwTHBIdEx0UHBUcFB0VHRYcFxwWHRcdGBwZHBgdGR0aHBscGh0bHRwcHRwcHR0dHhwfHB4dHx0gHCEcIB0hHSIcIxwiHSMdJBwlHCQdJR0mHCccJh0nHSgcKRwoHSkdKhwrHCodKx0sHC0cLB0tHS4cLxwuHS8dMBwxHDAdMR0yHDMcMh0zHTQcNRw0HTUdNhw3HDYdNx04HDkcOB05HQ4eDx4OHw8fEB4RHhAfER8SHhMeEh8THxQeFR4WHhceGB4ZHhgfGR8aHhseGh8bHxweHR4cHx0fIR8jHiIfIx8kHiQfJR8mHycfLh4vHi4fLx8wHjEeMB8xHzIeMx4yHzMfNB41HjQfNR82HjceNh83HzgeOR44HzkfDiAPIA4hDyEQIBEgECERIRIgEyASIRMhFCAUIRkgGCEZIRogGyAaIRshHCAdIBwhHSEgICEgICEhISIgIyAiISMhJCAlICQhJSEmICcgJiEnISggKSAoISkhLiAvIC4hLyEwIDEgMCExITIgMyAyITMhNCA1IDQhNSE2IDcgNiE3ITggOSA4ITkhDiIPIhAiESIQIxIiEyISIxMjFCIVIhQjFSMWIhciFiMXIxgiGSIYIxkjGiIbIhojGyMcIh0iHCMdIx4jHyMgIiEiICMhIyIiIyIiIyMjJCIlIiQjJSMmIiciJiMnIygiKSIoIykjKiIrIiojKyMsIi0iLCMtIy4iLyIuIy8jMCIxIjAjMSMyIjMiMyM0IjUiNCM1IzYiNyI2IzcjOCI5IjgjECQQJRIkEyQSJRMlFCQVJBQlFSUWJBckGCQZJBglGSUaJBskGiUbJRwkHSQcJR0lIiQjJCIlIyUkJCUkJCUlJSYkJyQmJSclKCQpJCglKSUqJCskKiUrJSwkLSQsJS0lLiQvJC4lLyUwJDEkMCUxJTIkMyQyJTMlNCQ1JDQlNSU2JDckNiU3JTglOSUOJg8mDicPJxAmESYQJxEnEiYTJhInEycUJhUmFCcVJxYnFycYJhkmGCcZJxomGyYaJxsnHCYdJhwnHScjJiMnJCYlJiQnJScoJyknKicrJywnLScvJi4nLycwJjAnMScyJjMmMiczJzQmNSY0JzUnNiY3JjYnNyc4JjkmOCc5Jw4oDygOKQ8pECgRKBApESkSKBMoEikTKRQoFSgUKRUpFigXKBYpFykYKBkoGCkZKRooGygaKRspHCgdKBwpHSkeKB8oHikfKSAoISggKSEpIigjKCIpIykkKCUoJCklKSYoJygmKScpKCgpKCgpKSkqKCsoKikrKSwoLSgsKS0pLigvKC4pLykwKDEoMCkxKTIoMygyKTMpNCg1KDQpNSk2KDcoNik3KTgoOSg4KTkpDisPKxArESsTKhIrEysUKhQrFSsWKxcrGCoZKhgrGSsaKhsqGisbKxwqHSocKx0rHisfKyArISsiKyMrJCslKyYqJyomKycrKCopKigrKSsqKisqKisrKywqLSosKy0rLiovKi4rLyswKjEqMCsxKzIqMyoyKzMrNCo1KjQrNSs2KjcqNis3KzgqOSo4KzkrDiwPLA4tDy0QLBEsEC0RLRIsEywSLRMtFCwVLBQtFS0WLBcsFi0XLRgsGSwYLRktGiwbLBotGy0cLB0sHC0dLR4sHyweLR8tICwhLCAtIS0iLCMsIi0jLSQsJSwkLSUtJiwnLCYtJy0oLCksKC0pLSosKywqLSstLCwtLCwtLS0uLC8sLi0vLTAsMSwwLTEtMiwzLDItMy00LDUsNC01LTYsNyw2LTctOCw5LDgtOS0fLh4vHy8gLiAvIS8mLicuKC4pLigvKS8qLisuKi8rLywuLS4sLy0vLi4vLi4vLy8wLjEuMC8xLzIvMy81LjQvNS82LjYvNy84LzkvHjAfMB4xHzEgMCEwIDEhMSIwIzAiMSMxJjAnMCYxJzEoMCkwKDEpMSowKzAqMSsxLDAtMCwxLTEuMC8wLjEvMTAwMTAwMTExMjAzMDIxMzE0MDUwNDE1MTYwNzA2MTcxODA5MDgxOTEeMh8yHjMfMyAyITIgMyEzIjIjMiIzIzMkMiUyJDMlMyYzKjMrMywzLTMuMy8zMDMxMzIyMzIyMzMzNDI1MjQzNTM2MjcyNjM3MzgyOTI4MzkzIzQjNSQ0JTQkNSU1JjQnNCY1JzUoNCk0KDUpNSo0KzQqNSs1LDQtNCw1LTUuNC80LjUvNTA0MTQwNTE1MjQzNDI1MzU0NDU0NDU1NTY0NzQ2NTc1ODQ5NDg1OTUeNx83IzckNiU2JDclNyY2JzYmNyc3KDYpNig3KTcqNis2KjcrNyw2LTYsNy03LjYvNi43LzcwNjE2MDcxNzI2MzYyNzM3NDY1NjQ3NTc2Njc2Njc3Nzg2OTYeOB84HjkfOSA4ITggOSE5IjgjOCI5IzkkOCU4JDklOSY4JzgmOSc5KDgpOCg5KTkqOCs4KjkrOSw4LTgsOS05LjgvOC45LzkwODE4MDkxOTI4MzgyOTM5NDg1ODQ5NTk2ODc4Njk3OTg4OTg4OTk5","Hg8fDyAPIQ8iDyMPJA8lDyYPJw8oDx4QHxAeER8RIBAhECARIREiECMQIhEjESQQJRAkESURJhAnECYRJxEoECgRKREfEyASIRIgEyETIhIjEiITIxMkEiUSJBMlEyYSJxImEycTHxQeFR8VIBQhFCAVIRUiFCMUIhUjFSQUJRQkFSUVJhQnFCYVJxUoFCkUKBUpFR4WHxYeFx8XIBYhFiAXIRciFiMWIhcjFyQWJRYkFyUXJhYnFiYXJxcoFikWKBcpFx4YHxgeGR8ZIBghGCAZIRkiGCMYIhkjGSQYJRgkGSUZJhgnGCYZJxkoGCkYKBkpGSoZKxksGS0ZLhkvGTAZMRkyGTMZNBk4GTkZHhsfGyAbIRsiGyMbJBslGycaJhsnGygaKBspGyoaKxoqGysbLBotGiwbLRsuGi8aLhsvGzAaMRowGzEbMhozGjIbMxs0GjQbNho2GzgaORo4GzkbHhwfHB4dHx0gHCEcIB0hHSIcIxwiHSMdJBwlHCQdJR0mHCccJh0nHSgcKRwoHSkdKhwrHCodKx0sHC0cLB0tHS4cLxwuHS8dMBwxHDAdMR0yHDMcMh0zHTQcNB02HDYdOBw5HDgdOR0eHx8fIB8hHyMeIh8jHyQeJB8lHyYfJx8qHiseKh8rHyweLR4sHy0fLh4vHi4fLx8wHjEeMB8xHzIeMx4yHzMfNB40HzUfNh42HzcfOB45HjgfOR8eIB8gHiEfISAgISAgISEhIiAjICIhIyEkICUgJCElISYgJyAmISchKCApICghKSEqICsgKiErISwgLSAsIS0hLiAvIC4hLyEwIDEgMCExITIgMyAyITMhNCA1IDQhNSE2IDcgNiE3ITggOSA4ITkhEiMTIxQjFSMWIxcjGCMZIxojGyMcIx0jHiIfIh4jHyMgIiEiICMhIyIiIyIiIyMjJCIlIiQjJSMmIiciJiMnIygiKSIoIykjECQQJRIkEyQSJRMlFCQVJBQlFSUWJBckFiUXJRgkGSQYJRklGiQbJBolGyUcJB0kHCUdJR4kHyQeJR8lICQhJCAlISUiJCMkIiUjJSQkJSQkJSUlJiQnJCYlJyUoJCkkKCUpJRAmECcSJhMmEicTJxQmFSYUJxUnFiYXJhYnFycYJhkmGCcZJxomGyYaJxsnHCYdJhwnHScgJyEnIyYiJyMnJCYkJyUnDikPKRAoECkRKRIoEygSKRMpFCgVKBQpFSkWKBcoFikXKRgoGSgYKRkpGigbKBopGykcKB0oHCkdKR4pHykgKCEoICkhKSIoIygiKSMpJCglKCQpJSkmKCYpDioPKg4rDysQKhEqECsRKxIqEyoSKxMrFCoVKhQrFSsWKhcqFisXKxgqGSoYKxkrGiobKhorGyscKh0qHCsdKyEqISsiKiMqIisjKyQqJSolKyYqJisOLA8sDi0PLRAsESwQLREtEiwTLBItEy0ULBUsFC0VLRYsFywWLRctGCwZLBgtGS0aLBssGi0bLRwsHSwcLR0tHiwfLB4tHy0gLCEsIC0hLSIsIywiLSMtJSwlLSYsJywmLSctKCwpLCgtKS0="]},
 {"title":"1-2 · Guts Of Past","extra":0,"keys":{"4":{"spots":[[0,1341,1051,"bedna01"],[0,1284,1058,"bedna01"],[0,1110,1163,"bedna03"],[0,1032,1209,"sudok01"],[0,1032,1136,"sudok04"],[0,1040,1104,"sudok02"],[0,1032,1064,"sudok03"],[0,1008,1048,"sudok01"],[0,944,1036,"sudok02"],[0,337,1242,"bedna04"],[0,340,1177,"bedna04"]],"raw":12,"door":[0,370,895]},"2":{"spots":[[0,508,660,"sudok04"],[0,540,656,"sudok02"],[0,480,712,"sudok02"],[0,440,656,"sudok03"],[0,404,664,"sudok01"],[0,403,940,"sudok01"],[0,436,948,"sudok04"],[0,496,940,"sudok01"],[0,556,940,"sudok03"],[0,592,928,"sudok04"]],"raw":10,"door":[0,1202,341]},"6":{"spots":[[0,1134,356,"rakva07"],[0,1109,442,"rakva03"],[0,1115,529,"rakva07"],[0,1120,482,"rakva01"],[0,1424,529,"rakva08"]],"raw":5,"door":[0,626,895]},"8":{"spots":[[0,631,349,"bedna02"],[0,647,541,"bedna03"],[0,730,384,"kostra21"],[0,765,384,"kostra18"],[0,995,384,"kostra26"]],"raw":6,"door":[0,882,767]},"0":{"spots":[[0,1102,660,"bedna03"]],"raw":1,"door":[0,882,1023]},"100":{"spots":[[0,337,1242,"bedna04"],[0,340,1177,"bedna04"],[0,1032,1209,"sudok01"],[0,1032,1136,"sudok04"],[0,1040,1104,"sudok02"],[0,1032,1064,"sudok03"],[0,1008,1048,"sudok01"],[0,944,1036,"sudok02"]],"raw":9,"door":null},"101":{"spots":[[0,1134,356,"rakva07"],[0,1109,442,"rakva03"],[0,1120,482,"rakva01"],[0,1424,529,"rakva08"],[0,1115,529,"rakva07"]],"raw":5,"door":null},"102":{"spots":[[0,995,384,"kostra26"],[0,765,384,"kostra18"],[0,730,384,"kostra21"],[0,647,541,"bedna03"],[0,631,349,"bedna02"]],"raw":6,"door":null}},"layers":["FgMXAxgDGQMaAxsDHAMdAx4DHwMgAyEDBAUFBQYFBwUIBQkFCgULBQwFDQUOBQ8FEAURBRIFEwUUBRUFFgQXBBYFFwUYBBkEGAUZBRoEGwQbBRwEHQQcBR0FHgQfBB4FHwUgBCEEIAUhBSIFIwUkBSUFJgUnBSgFKQUqBSsFLAUtBS4FLwUwBTEFMgUzBQQGBQYEBwUHBgYHBgYHBwcIBgkGCAcJBwoGCwYKBwsHDAYNBgwHDQcOBg8GDgcPBxAGEQYQBxEHEgYTBhIHEwcUBhUGFAcVBxYGFwYWBxcHGAYZBhgHGQcbBhsHHAYdBhwHHQceBh8GHgcfByAGIQYgByEHIgYjBiIHIwckBiUGJAclByYGJwYmBycHKAYpBigHKQcqBisGKgcrBywGLQYsBy0HLgYvBi4HLwcwBjEGMAcxBzIGMwYyBzMHBAgFCAQJBQkGCAcIBgkHCQgICQgICQkJCggLCAoJCwkMCA0IDAkNCQ4IDwgOCQ8JEAgRCBAJEQkSCBMIEgkTCRQIFQgUCRUJFggXCBYJFwkYCBkIGAkZCRoIGwgaCRsJHAgdCBwJHQkeCB8IHgkfCSAIIQggCSEJIggjCCIJIwkkCCUIJAklCSYIJwgmCScJKAgpCCgJKQkqCCsIKgkrCSwILQgsCS0JLggvCC4JLwkwCDEIMAkxCTIIMwgyCTMJBAoFCgQLBQsGCgcKBgsHCwgKCQoICwkLCgsLCwwLDQsPCg4LDwsQChALEQsSCxMLFgoXChYLFwsYChkKGAsZCxoKGwoaCxsLHAodChwLHQseCh8KHgsfCyAKIQogCyELJAslCycKJgsnCygKKAspCyoLLgovCi4LLwswCjEKMAsxCzIKMwoyCzMLBAwFDAQNBQ0GDAcMBg0HDQgMCQwIDQkNCgwLDAoNCw0MDA0MDA0NDQ4MDwwODQ8NEAwRDBANEQ0SDBMMEg0TDRQMFQwUDRUNFg0XDRgNGQ0bDBoNGw0cDBwNHQ0eDR8NIA0hDSQMJQwkDSUNJgwnDCYNJw0oDCkMKA0pDSoMKg0rDS4MLwwuDS8NMAwxDDANMQ0yDDMMMg0zDQQOBQ4EDwUPBg4HDgYPBw8IDgkOCA8JDwoOCw4KDwsPDA4NDgwPDQ8ODg8ODg8PDxAOEQ4QDxEPEg4TDhIPEw8UDhUOFA8VDxYOFw4WDxcPGA4ZDhgPGQ8aDhsOGg8bDxwOHQ4cDx0PHg4fDh4PHw8gDiEOIA8hDyUOJg4nDiYPJw8oDikOKA8pDyoOKg8uDi8OLg8vDzAOMQ4wDzEPMg4zDjIPMw8EEAUQBBEFEQYQBxAGEQcRCBAJEAgRCREKEAsQChELEQwQDRAMEQ0RDhAPEA8REBAREBARERESEBMQEhETERQQFRAWEBcQFhEXERgQGRAYERkRGhAbEBoRGxEcEB0QHBEdER4QHxAeER8RIBAhECARIREkECUQJBElESYQJxAmEScRKBApECgRKREqECsQKhErES4QLxAuES8RMBAxEDARMREyEDMQMhEzEQQSBRIEEwUTBhIHEgYTBxMIEgkSCBMJEwoSCxIKEwsTDBINEgwTDRMOEg8SDhMPExASERIQExETEhITEhITExMUEhUSFBMVExYSFxIWExcTGBIZEhgTGRMaEhsSGhMbExwSHRIcEx0THhIfEh4THxMgEiESIBMhEyITIxMkEiUSJBMlEyYSJxImEycTKBIpEigTKRMqEisSKhMrEywTLRMuEi8SLhMvEzASMRIwEzETMhIzEjITMxMCFQMVBBQFFAQVBRUGFAcUBhUHFQgUCRQIFQkVChULFQ4VERUSFRMVFBUVFRYVFxUYFRkVGhUbFRwVHRUeFR8VIBUhFSQVJRUmFScVKBUpFSoVKxUsFS0VLhQvFC4VLxUwFDEUMBUxFTIUMxQyFTMVNBU1FQIWAxYCFwMXBBYFFgQXBRcGFgcWBhcHFwgWCRYIFwkXChYLFgoXCxcMFg0WDBcNFw4WDhcPFxAWERYQFxEXEhYTFhIXExcUFhUWFBcVFxYWFxYWFxcXGBYZFhgXGRcaFhsWGhcbFxwWHRYcFx0XHhYfFh4XHxcgFiEWIBchFyIWIxYiFyMXJBYlFiQXJRcmFicWJhcnFygWKRYoFykXKhYrFioXKxcsFi0WLBctFy4WLxYuFy8XMBYxFjAXMRcyFjMWMhczFzQWNRY0FzUXAhgDGAIZAxkFGAUZBxgHGQgYCRgIGQkZChgLGAoZCxkMGA0YDBkNGQ4YDxgOGQ8ZEBgRGBAZERkSGBMYEhkTGRQYFRgUGRUZFhgXGBYZFxkYGBkYGBkZGRoYGxgaGRsZHBgdGBwZHRkeGB8YHhkfGSAYIRggGSEZIhgjGCIZIxkkGCUYJBklGSYYJxgmGScZKBgpGCgZKRkqGCsYKhkrGSwYLRgsGS0ZLhgvGC4ZLxkwGDAZMhgyGTQYNRg0GTUZAhoDGgIbAxsFGgQbBRsHGgYbBxsIGgkaCBsJGwoaCxoKGwsbDBoNGgwbDRsOGg8aDhsPGxAaERoQGxEbEhoTGhIbExsUGhUaFBsVGxYaFxoWGxcbGBoZGhgbGRsaGhsaGhsbGxwbHRseGx8bIBshGyIbIxskGiUaJBslGyYaJxomGycbKBopGigbKRsqGisaKhsrGywaLRosGy0bLhovGi4bLxswGjAbMRsyGjIbMxs0GjUaNBs1GwIcAxwCHQMdBBwFHAQdBR0GHAccBh0HHQgcCRwIHQkdChwLHAodCx0MHA0cDhwPHA4dEBwRHBIcExwUHBUcFB0VHRYcFxwWHRcdGBwZHBgdGR0aHBscGh0bHRwcHRwcHR0dHhwfHB4dHx0gHCEcIB0hHSIcIxwiHSMdJBwlHCQdJR0mHCccJh0nHSgcKRwoHSkdKhwrHCodKx0sHC0cLB0tHS4cLxwuHS8dMBwxHDAdMR0yHDMcMh0zHTQcNRw0HTUdAh4DHgIfAx8EHgUeBB8FHwYeBx4GHwcfCB4JHggfCR8KHgseCh8LHxQeFR4UHxUfFh4XHhYfFx8YHhkeGB8ZHxoeGx4aHxsfHB4dHhwfHR8eHh8eHh8fHyAeIR4gHyEfIh4jHiIfIx8kHiUeJB8lHyYeJx4mHycfKB4pHigfKR8qHiseKh8rHyweLR4sHy0fLh4vHi4fLx8wHjEeMB8xHzIeMx4yHzMfNB41HjQfNR8EIAUgBCEFIQYgByAGIQchCCAJIAghCSEMIQ0hFCEVIRYhFyEdIR4hKyEsIS0hLiAvIC4hLyEwIDEgMCExITIgMyAyITMhBCIFIgQjBSMGIgciBiMHIwgiCSIIIwkjCiILIgojCyMMIg0iDCMNIw4jDyMQIxEjEiMTIxQiFSIUIxUjFiIXIhYjFyMYIxkjGiMbIx0iHCMdIx4iHyIeIx8jIiIjIiIjIyMkIyUjJiInIiYjJyMoIikiKCMpIyoiKyIqIysjLCItIiwjLiIvIi4jLyMwIjEiMCMxIzIiMyIyIzMjBCQFJAQlBSUGJAckBiUHJQgkCSQIJQklCiQLJAwkDSQMJQ0lDiQPJA4lDyUQJBEkECURJRIkEyQSJRMlFCQVJBQlFSUWJBckFiUXJRgkGSQYJRklGiQbJBolGyUcJB0kHCUdJR4kHyQeJR8lICQhJCAlISUkJCUkJCUlJSYkJyQmJSclKCQpJCglKSUqJCskKiUrJSwkLCUtJS4kLyQuJS8lMCQxJDAlMSUyJDMkMiUzJQQmBSYEJwUnBiYHJgYnBycIJgkmCCcJJwwmDSYMJw0nDiYPJg4nDycQJhEmECcRJxImEyYSJxMnFCYVJhQnFScWJhcmFicXJxgmGSYYJxknGiYbJhonGyccJh0mHCcdJx4mHyYeJx8nICchJyImIyYiJyMnJCYlJiQnJScmJicmJicnJygmKSYoJyknKiYrJionKycsJi0mLCctJy4mLyYuJy8nMCYxJjAnMScyJjMmMiczJwQoBSgEKQUpBigHKAYpBykIKAkoCCkJKQooCygKKQspDCgNKAwpDSkOKA8oDikPKRAoESgQKREpEigTKBIpEykUKBUoFCkVKRYpFykYKRkpGikbKRwpHSkeKR8pICkhKSIoIygiKSMpJCglKCQpJSkmKCcoJiknKSgoKSgoKSkpKigrKCopKyksKC0oLCktKS4oLyguKS8pMCgxKDApMSkyKDMoMikzKQQqBSoEKwUrBioHKgYrBysIKgkqCCsJKworCysMKw0rDyoOKw8rECoQKxErEisTKxQrFSsWKhcqFisXKxgqGSoYKxkrGiobKhorGyscKh0qHCsdKx4qHyoeKx8rICohKiArISsiKyMrJCslKycqJisnKygqKCspKyorKyssKy0rLiovKi4rLyswKjEqMCsxKzIqMyoyKzMrBCwFLAQtBS0GLAcsBi0HLQgsCSwILQktCiwLLAotCy0MLA0sDC0NLQ4sDywOLQ8tECwRLBAtES0SLBMsEi0TLRQsFSwULRUtFiwXLBYtFy0YLBksGC0ZLRssGy0cLB0sHC0dLR4sHyweLR8tICwhLCAtIS0iLCMsIi0jLSQsJSwkLSUtJiwnLCYtJy0oLCksKC0pLSosKywqLSstLCwtLCwtLS0uLC8sLi0vLTAsMSwwLTEtMiwzLDItMy0ELgUuBC8FLwYuBy4GLwcvCC4JLggvCS8KLgsuCi8LLwwuDS4MLw0vDi4PLg4vDy8QLhEuEC8RLxIuEy4SLxMvFC4VLhQvFS8WLhcuFi8XLxguGS4YLxkvGi8bLx0uHC8dLx4uHy4eLx8vIC4hLiAvIS8iLiMuIi8jLyQuJS4kLyUvJi4nLiYvJy8oLikuKC8pLyouKy4qLysvLC4tLiwvLS8uLi8uLi8vLzAuMS4wLzEvMi4zLjIvMy8WMBcwFjEXMRgwGTAYMRkxGjAbMBoxGzEcMB0wHDEdMR4wHzAeMR8xIDAhMCAxITE=","GAUZBR0FHgUfBRgGGQYYBxkHGwYbBxwGHQYcBx0HHgYfBh4HHwcYCBkIGAkZCRsIGwkcCB0IHAkdCR4IHwgeCR8JGAoZChgLGQsbChoLGwscCh0KHAsdCx4KHwoeCx8LGAwZDBgNGQ0aDBsMGg0bDRwMHQwcDR0NHgwfDB4NHw0YDhkOGA8ZDxoOGw4aDxsPHA4dDhwPHQ8eDh8OHg8fDxoQGxAaERsRHBAdEBwRHREeEB8QHhEfERgSGRIYExkTGhIbEhoTGxMcEh0SHBMdEx4SHxIeEx8TGBQZFBgVGRUaFBsUGhUbFRwUHRQcFR0VHhQfFB4VHxUYFhkWGBcZFxoWGxYaFxsXHBYdFhwXHRceFh8WHhcfFwIZAxkFGQcZCBkJGQoZCxkMGQ0ZDhkPGRAZERkSGRMZFBkVGRYZFxkYGBkYGBkZGRoYGxgaGRsZHBgdGBwZHRkeGB8YHhkfGSAZIRkiGSMZJBklGSYZJxkoGSkZKhkrGSwZLRkuGS8ZMBkyGTQZNRkCGgMaAhsDGwUaBRsHGgcbCBoJGggbCRsKGgsaChsLGwwaDRoMGw0bDhoPGg4bDxsQGhEaEBsRGxIaExoSGxMbFBoVGhQbFRsWGhcaFhsXGxgaGRoYGxkbGhobGhobGxscGh0aHBsdGx4aHxoeGx8bIBohGiAbIRsiGiMaIhsjGyQaJRokGyUbJhonGiYbJxsoGikaKBspGyoaKxoqGysbLBotGiwbLRsuGi8aLhsvGzAaMBsyGjIbNBo1GjQbNRsCHAMcAh0DHQUcBR0HHAcdCBwJHAgdCR0KHAscCh0LHQwcDRwMHQ0dDhwPHA4dDx0QHBEcEB0RHRIcExwSHRMdFBwVHBQdFR0WHBccFh0XHRgcGRwYHRkdGhwbHBodGx0cHB0cHB0dHR4cHxweHR8dIBwhHCAdIR0iHCMcIh0jHSQcJRwkHSUdJhwnHCYdJx0oHCkcKB0pHSocKxwqHSsdLBwtHCwdLR0uHC8cLh0vHTAcMB0yHDIdNBw1HDQdNR0CHgMeAh8DHwQeBR4EHwUfBh4HHgYfBx8IHgkeCB8JHwoeCx4KHwsfDB4NHgwfDR8OHg8eDh8PHxAeER4QHxEfEh4THhIfEx8UHhUeFB8VHxYeFx4WHxcfGB4ZHhgfGR8aHhseGh8bHxweHR4cHx0fHh4fHh4fHx8gHiEeIB8hHyIeIx4iHyMfJB4lHiQfJR8mHiceJh8nHygeKR4oHykfKh4rHiofKx8sHi0eLB8tHy4eLx4uHy8fMB4xHjAfMR8yHjMeMh8zHzQeNR40HzUfGCAZIBghGSEaIBsgGiEbIRwgHSAcIR0hHiAfIB4hHyEYIhkiGiIbIhojGyMcIh0iHCMdIx4iHyIeIx8jGiQbJBolGyUcJB0kHCUdJR4kHyQeJR8lGiYbJhonGyccJh0mHCcdJx4mHyYeJx8nGCkZKRooGygaKRspHCgdKBwpHSkeKB8oHikfKRgqGSoYKxkrGiobKhorGyscKh0qHCsdKx4qHyoeKx8rGCwZLBgtGS0bLBstHCwdLBwtHS0eLB8sHi0fLRguGS4YLxkvGy4bLxwuHS4cLx0vHi4fLh4vHy8YMBkwGDEZMRswGjEbMRwwHTAcMR0xHjAfMB4xHzEYMhkyGDMZMxoyGzIaMxszHDIdMhwzHTMeMh8yHjMfMw=="]},
 {"title":"1-3 · Killed Off","extra":0,"keys":{"1":{"spots":[[0,596,1228,"sudok03"],[0,672,1088,"kostra21"],[0,800,1216,"kostra28"],[0,832,1216,"kostra24"],[0,848,1088,"kostra19"],[0,912,1088,"kostra29"],[0,960,1088,"kostra26"]],"raw":7,"door":[0,434,2047]},"4":{"spots":[[0,394,1698,"rakva08"],[0,349,1700,"rakva07"],[0,303,1696,"rakva07"],[0,80,1843,"rakva02"],[0,89,1893,"rakva08"],[0,89,1973,"rakva04"],[0,85,2010,"rakva03"]],"raw":7,"door":[0,1394,1599]},"0":{"spots":[[0,1464,1441,"bedna01"],[0,1534,1439,"bedna01"],[0,1544,1559,"bedna03"]],"raw":3,"door":[0,754,981]},"5":{"spots":[[0,667,1688,"rakva04"],[0,631,1823,"rakva02"],[0,1034,1809,"rakva07"],[0,981,1892,"rakva02"]],"raw":4,"door":[0,1202,2047]},"8":{"spots":[[0,1461,1734,"sudok04"],[0,1484,1757,"sudok02"],[0,1494,1845,"rakva08"],[0,1453,1875,"sudok04"]],"raw":4,"door":[0,242,1599]},"100":{"spots":[[0,80,1463,"sudok04"],[0,86,1508,"sudok02"],[0,85,1581,"sudok03"]],"raw":3,"door":null},"101":{"spots":[[0,91,1117,"sudok02"],[0,98,1189,"sudok04"],[0,89,1151,"sudok03"],[0,257,990,"bedna01"],[0,313,988,"bedna02"],[0,391,1227,"bedna04"],[0,392,1293,"bedna03"]],"raw":7,"door":null},"102":{"spots":[[0,1343,988,"bedna01"],[0,1545,1164,"sudok03"],[0,1551,1201,"sudok02"],[0,1550,1253,"sudok01"],[0,1552,1278,"sudok04"]],"raw":5,"door":null}},"layers":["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GjUbNRw1HTUeNR81IDUhNSI0IzQiNSM1JDQlNCQ1JTUoNSk1KjUrNSw1BTYFNwY2BzYGNwc3CDYINwk3CjcLNww3DTcONg82DjcPNxA2ETYQNxE3EjYTNhI3EzcUNhU2FDcVNxY2FzYWNxc3GDYZNhg3GTcaNhs2GjcbNxw2HTYcNx03HjYfNh43HzcgNiE2IDchNyI2IzYiNyM3JDYlNiQ3JTcnNiY3JzcoNik2KDcpNyo2KzYqNys3LDYtNiw3LTcvNi83MDYxNjA3AjkDOQQ5BTkGOAc4BjkHOQg4CTgIOQk5CjgLOAo5CzkMOA04DDkNOQ44DzgOOQ85EDgROBA5ETkSOBM4FDgVOBY4FzgWORc5GDgZOBg5GTkbOBo5GzkcOB04HDkdOR44HzgeOR85IDghOCI4IzgiOSM5JDglOCQ5JTkmOCc4JjknOSg4KTgoOSk5KjgrOCo5KzksOC04LDktOS44LzguOS85MDgwOTE5BDoFOgQ7BTsGOgc6BjsHOwg6CToIOwk7CjoLOgo7CzsMOg06DDsNOw46DzoOOw87EDoROhA7ETsYOhk6GDsZOxo6GzoaOxs7HDodOhw7HTseOh86HjsiOiM6IjsjOyQ6JTokOyU7JjonOiY7JzsoOik6KDspOyo6KjsrOyw7MDoxOjA7MTsEPAU8BD0FPQY8BzwGPQc9CDwJPAg9CT0KPAs8Cj0LPQw8DTwMPQ09DjwPPA49Dz0QPBE8ED0RPRI8EzwSPRM9FDwUPRU9FjwXPBY9Fz0YPBk8GD0ZPRo8GzwaPRs9HDwdPBw9HT0ePB88Hj0fPSA8ITwgPSE9IjwjPCI9Iz0kPCU8JD0lPSY8JzwmPSc9KDwpPCg9KT0qPCs8Kj0rPSw8LTwsPS09LjwvPC49Lz0wPDA9MT0FPgU/Bj4HPgY/Bz8IPgk+CD8JPwo+Cz4KPws/DD4NPgw/DT8OPg8+Dj8PPxA+ET4QPxE/Ej8TPxQ/FT8WPxc/GD8ZPxo/Gz8cPx0/Hj8fPyA/IT8iPiM+Ij8jPyQ+JT4kPyU/Jj4nPiY/Jz8oPik+KD8pPyo+Kz4qPys/LD4sPy0/Lj8vPzA/MT8CQANAAkEDQQRABUAEQQVBBkAHQAZBB0EIQAlACEEJQQpAC0AKQQtBDEANQAxBDUEOQA9ADkEPQRBAEUAQQRFBEkATQBJBE0EUQBVAFEEVQRZAF0AWQRdBGEAZQBhBGUEaQBtAGkEbQRxAHUAcQR1BHkAfQB5BH0EgQCFAIEEhQSJAI0AiQSNBJEAlQCRBJUEmQCdAJkEnQShAKUAoQSlBKkArQCpBK0EsQC1ALEEtQS5AL0AuQS9BMEAxQDBBMUE=","CDEJMQoxDDENMQ4xDzEQMRExEjETMRQxFTEWMRcxGDEZMRoxGzEcMR0xHjEfMSAxIzEkMSUxJjEnMSkxKjErMQgyCTIIMwkzCjIKMwwyDTIMMw0zDjIPMg4zDzMQMhEyEDMRMxIyEzISMxMzFDIVMhQzFTMWMhcyFjMXMxgyGTIYMxkzGjIbMhozGzMcMh0yHDMdMx4yHzIeMx8zIDIhMiAzITMiMiMyIjMjMyQyJTIkMyUzJjInMiYzJzMpMikzKjIrMiozKzMINAk0CDUJNQo0CjUMNA00DDUNNQ40DzQONQ81EDQRNBA1ETUSNBM0EjUTNRQ0FTQUNRU1FjQXNBY1FzUYNBk0GDUZNRo0GzQaNRs1HDQdNBw1HTUeNB80HjUfNSA0ITQgNSE1IjQjNCI1IzUkNCU0JDUlNSY0JzQmNSc1KTQpNSo0KzQqNSs1CDYJNgg3CTcKNgs2CjcLNww2DTYMNw03DjYPNg43DzcQNhE2EDcRNxI2EzYSNxM3FDYVNhQ3FTcWNhc2FjcXNxg2GTYYNxk3GjYbNho3GzccNh02HDcdNx42HzYeNx83IDYhNiA3ITciNiM2IjcjNyQ2JTYkNyU3JjYnNiY3JzcoNik2KDcpNyo2KzYqNys3CDgJOAg5CTkKOAs4CjkLOQw4DTgMOQ05DjgPOA45DzkQOBE4EDkRORI4EzgSORM5FDgVOBQ5FTkWOBc4FjkXORg4GTgYORk5GjgbOBo5GzkcOB04HDkdOR44HzgeOR85IDghOCA5ITkiOCM4IjkjOSQ4JTgkOSU5JjgnOCY5JzkoOCk4KDkpOSo4KzgqOSs5CDoJOgg7CTsKOgs6CjsLOww6DToMOw07DjoPOg47DzsQOhE6EDsROxI6EzoSOxM7FjoXOhY7FzsYOhk6GDsZOxo6GzoaOxs7HDodOhw7HTseOh86HjsfOyA6ITogOyE7IjojOiI7IzskOiU6JDslOyY6JzomOyc7KDopOig7KTsqOis6KjsrOwg8CTwIPQk9CjwLPAo9Cz0MPA08DD0NPQ48DzwOPQ89EDwRPBA9ET0SPBM8Ej0TPRQ8FTwUPRU9FjwXPBY9Fz0YPBk8GD0ZPRo8GzwaPRs9HDwdPBw9HT0ePB88Hj0fPSA8ITwgPSE9IjwjPCI9Iz0kPCU8JD0lPSY8JzwmPSc9KDwpPCg9KT0qPCs8Kj0rPQg+CT4IPwk/Cj4LPgo/Cz8MPg0+DD8NPw4+Dz4OPw8/ED4RPhA/ET8SPhM+Ej8TPxQ+FT4UPxU/Fj4XPhY/Fz8YPhk+GD8ZPxo+Gz4aPxs/HD4dPhw/HT8ePh8+Hj8fPyA+IT4gPyE/Ij4jPiI/Iz8kPiU+JD8lPyY+Jz4mPyc/KD4pPig/KT8qPis+Kj8rPwhACUAIQQlBCkALQApBC0EMQA1ADUEOQA9ADkEPQRBAEUAQQRFBEkATQBJBE0EUQBVAFEEVQRZAF0AWQRdBGEAZQBhBGUEaQBtAGkEbQRxAHUAcQR1BHkAfQB5BH0EgQCFAIEEhQSJAI0AiQSNBJEAlQCRBJUEmQCdAJkEoQClAKEEpQSpAK0AqQStBCEIJQghDCUMKQgtCCkMLQwxCDUIMQw1DDkIPQg5DD0MQQhFCEEMRQxJCE0ISQxNDFEIVQhRDFUMWQhdCFkMXQxhCGUIYQxlDGkIbQhpDG0McQh1CHEMdQx5CH0IeQx9DIEIhQiBDIUMiQiNCIkMjQyRCJUIkQyVDJkInQiZDJ0MoQilCKEMpQypCK0IqQytD"]},
@@ -138,8 +172,74 @@ for(let r=6;r<=144;r+=6){
 }
 const view=new MapView(cv,draw,clickMap);
 const initial=new URLSearchParams(location.search);
+let botMap, starts, routes, startIndex, objects, hiding;
+function overlayButton(label,options,refresh){
+ const button=document.createElement('button');
+ button.textContent=label;
+ button.setAttribute('aria-controls',options.id);
+ button.setAttribute('aria-pressed','false');
+ button.onclick=()=>{
+   options.hidden=!options.hidden;
+   button.setAttribute('aria-pressed',String(!options.hidden));
+   if(!options.hidden){
+     view.markers=true;
+     refresh();
+   }
+   view.draw();
+ };
+ view.controls.pins.after(button);
+}
+const routeOptions=$('routeOptions'), hideOptions=$('hideOptions');
+overlayButton('Hiding spots',hideOptions,showPrediction);
+overlayButton('Bot routes',routeOptions,()=>{
+ if(startIndex===undefined)startIndex=defaultStart();
+ showRoute();
+});
+function defaultStart(){
+ const here=starts.findIndex(s=>s[2]===plane);
+ return here<0 ? 0 : here;
+}
+function chooseStart(i){
+ startIndex=i;
+ showRoute();
+ if(plane!==starts[i][2])changePlane(starts[i][2]);
+ else view.draw();
+}
+function showRoute(){
+ markChoice($('routeStarts'),startIndex);
+ $('routes').href='bot-routes.html?level='+level.selectedIndex+'&start='+(startIndex+1);
+ $('routeSteps').replaceChildren(...routes[startIndex].map(({target,path},i)=>{
+   const dest=path.at(-1)[2];
+   const button=document.createElement('button');
+   button.textContent=(i+1)+' → #'+target+' · F'+(dest+1);
+   button.title='Stop '+(i+1)+' · Object #'+target+' · Floor '+(dest+1);
+   button.onclick=()=>changePlane(dest);
+   return button;
+ }));
+}
+function showPrediction(){
+ const {targets}=hiding.point;
+ const names=targets.map(({id,score})=>'#'+id+' · Floor '+(botMap.anchors[id][0]+1)+' · Score '+score);
+ $('hideResult').textContent=names.length ? 'First choice '+names[0] : 'No hiding spot within reach';
+ $('ranking').textContent=names.length ? 'Priority order · '+names.join(' → ') : 'No path score is 400 or lower.';
+}
+function positionBot(x,y){
+ const distance=r=>Math.hypot(view.px(r.x*32+16)-x,view.py(r.y*32+16)-y);
+ const cell=hiding.rows.reduce((a,b)=>distance(a)<distance(b)?a:b);
+ if(distance(cell)>64*view.scale)return;
+ hiding.point=cell;
+ showPrediction();
+ view.draw();
+}
 function changeMap(){
- map=maps[level.selectedIndex];
+ map=keyMaps[level.selectedIndex];
+ const code=map.title.slice(0,3);
+ botMap=maps.find(m=>m.name.startsWith(code));
+ starts=heroStarts[code];
+ routes=openings[code];
+ startIndex=undefined;
+ objects=matchObjects(botMap);
+ fillChoices($('routeStarts'),starts.map((_,i)=>i),i=>i+1,chooseStart);
  fillFloors(floors, map.layers, changePlane);
  const doorKeys=Object.keys(map.keys).map(Number).filter(n=>n<100);
  const count=n=>map.keys[n].spots.length;
@@ -191,9 +291,14 @@ function changePlane(index){
  const sameFloor=plane===index;
  plane=index;pick=-1;
  markChoice(floors,plane);
- $('routes').href='bot-routes.html?level='+level.selectedIndex;
- $('related').href='ai-keys.html?level='+level.selectedIndex+'&layer='+plane;
  if(!sameFloor){
+   hiding=hidingCells(botMap,plane);
+   if(!hideOptions.hidden)showPrediction();
+   if(!routeOptions.hidden){
+     startIndex??=defaultStart();
+     showRoute();
+   }else $('routes').href='bot-routes.html?level='+level.selectedIndex;
+   $('related').href='ai-keys.html?level='+level.selectedIndex+'&layer='+plane;
    groups=new Map();
    for(const id of icons.keys()){
      for(const spot of map.keys[id].spots){
@@ -275,7 +380,10 @@ function drawOverview(){
    const r=doorRadius(true);
    occupied.push({x:view.px(location[1]),y:view.py(location[2]),w:2*r,h:2*r});
  }
+ if(!hideOptions.hidden)drawHidingSpots(view,botMap,plane,hiding.rows,hiding.point,objects,occupied);
+ if(!routeOptions.hidden)drawBotRoute(view,plane,starts[startIndex],routes[startIndex],occupied);
  view.placeStarts(occupied);
+ if(!routeOptions.hidden)drawSelectedStart(view,startIndex+1);
  const boxes=marks.map(([ax,ay],i)=>{
    const [,a,b]=locations[i];
    const ids=groups.get(a+','+b).ids;
@@ -373,6 +481,11 @@ function clickMap(x,y){
    const {id,cx,cy,r}=iconHits[i];
    if(Math.abs(x-cx)<=r && Math.abs(y-cy)<=r)return choose(id);
  }
+ if(!routeOptions.hidden){
+   const label=view.startLabels.find(s=>Math.hypot(s.x-x,s.y-y)<=11);
+   if(label)return chooseStart(label.number-1);
+ }
+ if(!hideOptions.hidden)return positionBot(x,y);
  const distances=spots.map(s=>{const [a,b]=position(s);return Math.hypot(view.px(a)-x,view.py(b)-y)});
  const d=Math.min(...distances);
  if(d<=Math.max(17,Math.min(34,view.scale*24)))select(distances.indexOf(d));
@@ -386,8 +499,8 @@ $('zoom').onclick=()=>{
  view.focus((left+right)/2,(top+bottom)/2,scale);
  cv.parentNode.scrollIntoView({block:'nearest'});
 };
-level.replaceChildren(...maps.map(m=>new Option(m.title)));
-level.selectedIndex=maps[initial.get("level")]?Number(initial.get("level")):19;level.onchange=changeMap;
+level.replaceChildren(...keyMaps.map(m=>new Option(m.title)));
+level.selectedIndex=keyMaps[initial.get("level")]?Number(initial.get("level")):19;level.onchange=changeMap;
 changeMap();
 if(map.layers[initial.get("layer")]) changePlane(Number(initial.get("layer")));
 </script>
