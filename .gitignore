@@ -1,0 +1,14 @@
+.DS_Store
+*.zip
+*.exe
+*.dll
+*.iso
+*.sav
+*.mkv
+*.mp4
+*.mov
+Necromania-IGT-*.csv
+/Recordings/
+/testing/
+/Saves/
+/Data/

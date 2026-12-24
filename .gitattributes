@@ -1,0 +1,4 @@
+* text=auto
+*.asl text eol=crlf
+*.csv text eol=crlf
+*.txt text eol=crlf
