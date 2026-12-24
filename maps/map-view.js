@@ -1,0 +1,177 @@
+class MapView {
+  constructor(canvas, paint, select, dragPoint) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.paint = paint;
+    this.select = select;
+    this.dragPoint = dragPoint;
+    this.markers = true;
+
+    const bar = document.createElement('div');
+    bar.className = 'map-tools';
+    bar.innerHTML = `
+      <div>
+        <button id="pins" aria-pressed="true">Метки</button>
+      </div>
+      <div>
+        <button id="minus" aria-label="Отдалить">−</button>
+        <button id="fit" title="Показать весь слой">Весь слой</button>
+        <button id="plus" aria-label="Приблизить">+</button>
+      </div>
+      <span role="status"></span>`;
+    canvas.before(bar);
+    this.status = bar.querySelector('[role=status]');
+    this.controls = Object.fromEntries([...bar.querySelectorAll('button')].map(b => [b.id,b]));
+    const b = this.controls;
+    b.pins.onclick = () => {this.markers = !this.markers; this.draw()};
+    b.fit.onclick = () => this.fit();
+    b.minus.onclick = () => this.zoom(1/1.6);
+    b.plus.onclick = () => this.zoom(1.6);
+    this.events();
+    new ResizeObserver(() => this.draw()).observe(canvas);
+  }
+
+  load(name, layer, cells) {
+    const key = name.slice(0,3)+'-'+layer;
+    if (this.key === key) {this.fit(); return}
+    this.key = key;
+    const xs = cells.map(p=>p[0]), ys = cells.map(p=>p[1]);
+    // Fit the playable part, including a margin for the walls, even on sparse floors.
+    this.bounds = [Math.min(...xs)-144, Math.min(...ys)-144,
+                   Math.max(...xs)+144, Math.max(...ys)+176];
+    this.fit();
+  }
+
+  fit() {
+    this.factor = 1;
+    this.draw();
+  }
+
+  focus(x, y, scale = 1.5) {
+    this.factor = Math.min(this.maximum, Math.max(1, scale/this.base));
+    this.cx = x;
+    this.cy = y;
+    this.markers = true;
+    this.draw();
+  }
+
+  zoom(factor, x=this.w/2, y=this.h/2, tx=x, ty=y) {
+    // When pinching, keep the same map point between the fingers.
+    this.factor = Math.min(this.maximum, Math.max(1, this.factor*factor));
+    this.cx += (x-this.w/2)/this.scale - (tx-this.w/2)/(this.base*this.factor);
+    this.cy += (y-this.h/2)/this.scale - (ty-this.h/2)/(this.base*this.factor);
+    this.draw();
+  }
+
+  px(x) {return this.x0 + x*this.scale}
+  py(y) {return this.y0 + y*this.scale}
+
+  draw() {
+    if (!this.bounds) return;
+    const c=this.canvas, ctx=this.ctx, r=window.devicePixelRatio || 1;
+    const w=this.w=c.clientWidth, h=this.h=c.clientHeight;
+    if (!w || !h) return;
+    if (c.width!==Math.round(w*r) || c.height!==Math.round(h*r)) {
+      c.width=Math.round(w*r); c.height=Math.round(h*r);
+    }
+    ctx.setTransform(r,0,0,r,0,0);
+    ctx.clearRect(0,0,w,h);
+    const [left,top,right,bottom]=this.bounds;
+    this.base=Math.min(w/(right-left),h/(bottom-top));
+    this.maximum=Math.max(2,3/this.base);
+    if (this.factor<=1) {
+      this.cx=(left+right)/2;
+      this.cy=(top+bottom)/2;
+    } else {
+      this.cx=Math.max(left,Math.min(right,this.cx));
+      this.cy=Math.max(top,Math.min(bottom,this.cy));
+    }
+    this.scale=this.base*this.factor;
+    this.x0=w/2-this.cx*this.scale;
+    this.y0=h/2-this.cy*this.scale;
+    const b=this.controls;
+    b.pins.setAttribute('aria-pressed',String(this.markers));
+    b.minus.disabled=this.factor<=1;
+    b.plus.disabled=this.factor>=this.maximum;
+    c.style.cursor=this.factor>1?'grab':'crosshair';
+    this.paint(this);
+  }
+
+  pin(x,y,selected=false,text='',approximate=false) {
+    const ctx=this.ctx;
+    const radius=selected?Math.max(9,Math.min(34,this.scale*24)):
+                          Math.max(3.4,Math.min(17,this.scale*16));
+    const color=selected?'#77ffdf':'#ffce67';
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x,y,radius,0,Math.PI*2);
+    ctx.lineWidth=selected?5:3.6;
+    ctx.strokeStyle='#0c100feb';
+    ctx.stroke();
+    if (radius<6 && !selected && !approximate) {ctx.fillStyle=color;ctx.fill()}
+    if (approximate) ctx.setLineDash([3,3]);
+    ctx.strokeStyle=color;
+    ctx.lineWidth=selected?2.8:1.9;
+    ctx.stroke();
+    if (text!=='') {
+      ctx.setLineDash([]);
+      const dx=x+(x>this.w-radius-42?-1:1)*(radius+18);
+      ctx.fillStyle=color;
+      ctx.strokeStyle='#0c151d';
+      ctx.lineWidth=2;
+      ctx.fillRect(dx-14,y-10,28,20);
+      ctx.strokeRect(dx-14,y-10,28,20);
+      ctx.fillStyle='#101d22';ctx.font='bold 13px system-ui';
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,dx,y);
+    }
+    ctx.restore();
+  }
+
+  events() {
+    const c=this.canvas, held=new Map();
+    const relative=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+    let start, moved, drag;
+    const pair=()=>{
+      const [[x,y],[a,b]]=[...held.values()];
+      return [(x+a)/2,(y+b)/2,Math.max(1,Math.hypot(x-a,y-b))];
+    };
+    c.addEventListener('wheel',e=>{
+      e.preventDefault();
+      const delta=e.deltaMode===1?e.deltaY*16:e.deltaY;
+      const step=Math.abs(delta)*(e.ctrlKey ? .016 : .003);
+      this.zoom(Math.exp(-Math.sign(delta)*Math.min(.48,step)),...relative(e));
+    },{passive:false});
+    c.onpointerdown=e=>{
+      if (e.button!==0) return;
+      c.setPointerCapture(e.pointerId);
+      const p=relative(e);
+      held.set(e.pointerId,p);
+      if (held.size>1) {moved=true;drag=false;return}
+      start=p; moved=false;
+      drag=this.markers && this.dragPoint && (this.factor===1 || e.shiftKey || this.dragPoint(...p));
+    };
+    c.onpointermove=e=>{
+      const prev=held.get(e.pointerId);
+      if (!prev) return;
+      const p=relative(e),oldPair=held.size===2 && pair();
+      held.set(e.pointerId,p);
+      if (held.size===2) {
+        const [x,y,d]=pair();
+        this.zoom(d/oldPair[2],oldPair[0],oldPair[1],x,y);
+      } else if (held.size===1) {
+        if (!moved && Math.hypot(p[0]-start[0],p[1]-start[1])<4) return;
+        moved=true;
+        if (drag) this.select(...p);
+        else if (this.factor>1) {
+          this.cx-=(p[0]-prev[0])/this.scale;
+          this.cy-=(p[1]-prev[1])/this.scale;
+          this.draw();
+        }
+      }
+    };
+    c.onpointerup=e=>{
+      if (held.delete(e.pointerId) && !moved && this.markers) this.select(...relative(e));
+    };
+    c.onlostpointercapture=c.onpointercancel=e=>held.delete(e.pointerId);
+  }
+}
