@@ -64,12 +64,12 @@ summary{cursor:pointer}
 <footer>
 <span style="color:var(--gold)">Gold border · Possible spawn</span>
 <span style="color:var(--aqua)">Teal border · Selected object</span>
-<span>◇ &nbsp;Matching door</span>
+<span>◇ &nbsp;Door and required key</span>
 <a id="original" target="_blank" rel="noopener">Open background ↗</a>
 <a id="related" href="ai-keys.html">Bot hiding spots →</a>
 </footer>
 <details><summary>How to read the markers and counts</summary>
-<p>Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
+<p>Diamonds show every locked door on this floor. Each icon shows the key that opens it. The matching diamond turns teal when you select a door key. Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
 <p>We matched MPK spawn coordinates to objects by floor, X and Y. On some levels the game also excludes objects without an approach cell. Object names come from the graphics files. In Map view, key icons mark the center of each object. In Schematic view, they mark its MPK anchor. The list always shows MPK coordinates.</p>
 <p>The background uses the original FC3 graphics without dynamic lighting or characters. The schematic shows cells from the distance table. The game uses different data for initial spawns and nearby hiding spots. Even if a key has only one spawn, a bot may take it before you arrive.</p>
 </details>
@@ -103,26 +103,29 @@ const level=$('level'),floors=$('floor'),cv=$('view'),ctx=cv.getContext('2d');
 const labels={vaza:'Vase',muslicka:'Seashell',haluz:'Branch',kostra:'Skeleton',bedna:'Chest',sudok:'Barrel',rakva:'Coffin',kotlik:'Pot',oltar:'Altar',kmen:'Tree trunk',kmen_o:'Tree trunk',stone:'Stone',hrob:'Grave',zdochlina:'Carcass',ohnisko:'Fire pit',ohnisko_p:'Fire pit',stlp_ohen_misky:'Brazier',odkladac:'Hiding spot'};
 const part=t=>'Part '+['I','II','III'][t-100];
 const nameOf=s=>labels[s.replace(/[\d_ ]+$/,'')]||s;
-let map,key,keyIcon,type,plane,spots,cells,pick=-1,marks=[];
+let map,key,keyIcon,doors,type,plane,spots,cells,pick=-1,marks=[];
 const view=new MapView(cv,draw,clickMap);
 const initial=new URLSearchParams(location.search);
 function changeMap(){
  map=maps[level.selectedIndex];
  fillChoices(floors, map.layers.map((_,i)=>i), i=>i+1, changePlane);
- const doors=Object.keys(map.keys).map(Number).filter(n=>n<100);
+ const doorKeys=Object.keys(map.keys).map(Number).filter(n=>n<100);
  const count=n=>map.keys[n].spots.length;
  fillChoices($('parts'), [100,101,102], part, choose, count);
- fillChoices($('doors'), doors, n=>n, choose, count);
+ fillChoices($('doors'), doorKeys, n=>n, choose, count);
  // MAPKEYS frames 0–8 and inventory fragments 21–23, named by key ID.
  for(const button of document.querySelectorAll('.key-bar button')){
    const icon=document.createElement('img');
    if(Number(button.value)<100)icon.style.filter='sepia(1) saturate(5) hue-rotate(7deg) brightness(1.12)';
-   icon.onload=()=>{if(icon===keyIcon)view.draw()};
+   icon.onload=()=>{if(icon===keyIcon || Number(button.value)<100)view.draw()};
    icon.src='keys/'+button.value+'.webp';
    icon.alt='';
    icon.draggable=false;
    button.prepend(icon);
  }
+ doors=doorKeys.map((id,i)=>({
+   id, location:map.keys[id].door, icon:$('doors').children[i].querySelector('img')
+ }));
  plane=undefined;
  choose(type>=100?type:100);
 }
@@ -186,13 +189,33 @@ function draw(v){
  }
  marks=spots.map(s=>{const [x,y]=position(s);return [px(x),py(y)]});
  if(!v.markers)return;
- const door=key.door?.[0]===plane?key.door:null;
- if(door){
-  ctx.save();ctx.translate(px(door[1]),py(door[2]));ctx.rotate(Math.PI/4);ctx.fillStyle='#0c1521';ctx.fillRect(-6,-6,12,12);
-  ctx.strokeStyle='#eef4ff';ctx.lineWidth=2;ctx.strokeRect(-6,-6,12,12);ctx.restore();
- }
  marks.forEach(([x,y],i)=>{if(i!==pick)v.pin(x,y,false,'',false,keyIcon)});
+ for(const {id,location,icon} of doors){
+   if(location?.[0]===plane)drawDoor(px(location[1]),py(location[2]),icon,id===type);
+ }
  if(pick>=0)v.pin(...marks[pick],true,pick+1,false,keyIcon);
+}
+function drawDoor(x,y,icon,active){
+ const r=Math.min(22,12+view.scale*10)+(active?2:0);
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.beginPath();
+ ctx.moveTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.lineTo(-r,0);ctx.closePath();
+ ctx.fillStyle=active?'#16433f':'#0c1521';
+ ctx.fill();
+ ctx.lineJoin='round';
+ ctx.strokeStyle='#07101a';
+ ctx.lineWidth=4;
+ ctx.stroke();
+ ctx.strokeStyle=active?'#77ffdf':'#eef4ff';
+ ctx.lineWidth=active?2.5:1.5;
+ ctx.stroke();
+ if(icon.complete && icon.naturalWidth){
+   const w=r*1.18,h=w*icon.naturalHeight/icon.naturalWidth;
+   ctx.filter=icon.style.filter;
+   ctx.drawImage(icon,-w/2,-h/2,w,h);
+ }
+ ctx.restore();
 }
 function clickMap(x,y){
  const distances=marks.map(([a,b])=>Math.hypot(a-x,b-y));
