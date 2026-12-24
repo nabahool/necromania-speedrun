@@ -92,8 +92,11 @@ class MapView {
       return;
     }
     // The mask uses one pixel per two world units, with the same origin as the map.
+    this.ctx.save();
+    this.ctx.globalAlpha = 0.5;
     this.ctx.drawImage(mask, this.x0, this.y0, mask.naturalWidth * 2 * this.scale,
                        mask.naturalHeight * 2 * this.scale);
+    this.ctx.restore();
   }
 
   fit() {
