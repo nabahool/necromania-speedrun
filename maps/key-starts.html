@@ -36,7 +36,7 @@ details p{margin:8px 0}
 summary{cursor:pointer}
 @media(max-width:780px){body{padding:12px}main{display:block}figure{height:54vh}aside{height:auto;max-height:490px;padding:14px}button,select{font-size:14px;padding:8px}footer a{margin-left:0}}
 </style>
-<link rel="stylesheet" href="map-view.css?v=4">
+<link rel="stylesheet" href="map-view.css?v=5">
 <header>
 <div><small>Necromania &nbsp; / &nbsp; Akella &nbsp; · &nbsp; Campaign maps</small>
 <h1>Key spawn locations</h1></div>
@@ -113,6 +113,14 @@ function changeMap(){
  const count=n=>map.keys[n].spots.length;
  fillChoices($('parts'), [100,101,102], part, choose, count);
  fillChoices($('doors'), doors, n=>n, choose, count);
+ // MAPKEYS frames 0–8 and inventory fragments 21–23, named by key ID.
+ for(const button of document.querySelectorAll('.key-bar button')){
+   const icon=document.createElement('img');
+   icon.src='keys/'+button.value+'.webp';
+   icon.alt='';
+   icon.draggable=false;
+   button.prepend(icon);
+ }
  plane=undefined;
  choose(type>=100?type:100);
 }
