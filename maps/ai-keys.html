@@ -30,6 +30,9 @@ b{color:var(--aqua)}
 i{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--aqua);border-radius:2px}
 details{margin-top:16px;max-width:800px;color:var(--muted);font-size:14px}
 summary{cursor:pointer;color:var(--ink)}
+#conditions{margin:0}
+#conditions summary{color:var(--aqua);font-weight:600;padding:5px 0}
+#conditions p{line-height:1.45}
 @media(max-width:780px){main{margin:12px auto;width:94%}section{display:block}figure{height:56vh}aside{padding:16px}nav{gap:6px}select{font-size:14px}h2{font-size:21px}}
 </style>
 <link rel="stylesheet" href="map-view.css?v=4">
@@ -48,6 +51,17 @@ summary{cursor:pointer;color:var(--ink)}
 <p id="info"></p>
 <button id="zoom">Zoom to hiding spot</button>
 <div id="list"></div>
+<hr>
+<small>When do bots hide keys?</small>
+<p>Usually when a bot carries a key, has <b>less than 15 mana</b> and sees no other active hero. It must be free to change targets and cannot be standing on a mana source.</p>
+<details id="conditions">
+<summary>Timing, visibility and exceptions</summary>
+<p><b>Timing.</b> Each bot starts at a random point in its own roughly 10-second game-time cycle. It can check during the first 5 seconds on Easy, the first 8 on Medium and at any time on Hard.</p>
+<p><b>Visibility.</b> The bot checks a rectangular area on its floor. Walls do not block this check. If you enter the area after the bot picks a spot, it may still finish hiding the keys.</p>
+<p><b>Heading for mana.</b> The usual 15-mana threshold changes on the way to a mana source. The Golem and Knight skip the hiding decision. Other heroes need an accessible source and more mana than the estimated travel cost plus a reserve.</p>
+<p><b>Choosing a spot.</b> The bot takes the first available spot with a path score of 400 or less. If none qualifies, it keeps its keys. On success it hides <b>all its keys</b> together and remembers the spot. It may set a trap first.</p>
+<p>These conditions come from static analysis of the Akella release. They still need verification against gameplay footage.</p>
+</details>
 <hr>
 <small>How to use the map</small>
 <p>Mark where the bot decided to hide its keys. If all spots are available, the bot picks the same spot from anywhere in the <b>turquoise area</b>.</p>
@@ -68,7 +82,7 @@ summary{cursor:pointer;color:var(--ink)}
 <p>The background uses the original FC3 graphics without dynamic lighting or characters. The map cannot tell which doors are open or which hiding spots are available. The line points to the target. The bot may take a longer route around obstacles.</p>
 <p>Object IDs come from the MPK table and start at zero. We matched objects to graphics by their order and proximity to the approach cell. A dashed marker indicates an uncertain match and shows the cell with the lowest path score.</p>
 <p>In Schematic view, all markers show approach cells. Each cell covers 32 × 32 map units. Blue cells have at least one candidate. Dark cells are too far from any hiding spot. Black areas have no data.</p>
-<p>Mana and nearby opponents also affect the decision. These predictions come from static analysis and still need to be checked against recorded gameplay.</p>
+<p>The map predicts a target from the selected position. It cannot tell whether the bot has decided to hide its keys.</p>
 </details>
 </main>
 <script src="map-art/objects.js"></script>
