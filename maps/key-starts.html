@@ -30,7 +30,6 @@ p{margin:0;font-size:14px;color:var(--dim)}
 #list span:last-child{flex:1}
 #list em{display:block;font:12px/1.45 ui-monospace,monospace;color:var(--dim)}
 footer{justify-content:flex-start;gap:10px 24px;font-size:13px;color:var(--dim);padding:14px 0}
-footer #related{margin-left:auto}
 details{margin-top:5px;max-width:850px}
 details p{margin:8px 0}
 summary{cursor:pointer}
@@ -69,7 +68,7 @@ summary{cursor:pointer}
 <div class="bot-options" id="routeOptions" hidden>
  <small>Bot start</small>
  <div class="choices"><div id="routeStarts" role="group" aria-label="Bot start"></div></div>
- <small>Estimated stops</small>
+ <small>Closed doors · Estimated stops</small>
  <div class="choices" id="routeSteps" role="group" aria-label="Estimated stops"></div>
 </div>
 <div class="bot-options" id="hideOptions" hidden>
@@ -97,12 +96,21 @@ summary{cursor:pointer}
 <span style="color:var(--aqua)">Teal · Highlighted key and door</span>
 <span>◇ &nbsp;Door and required key</span>
 <a id="original" target="_blank" rel="noopener">Open background ↗</a>
-<a id="related" href="ai-keys.html">Bot hiding spots →</a>
-<a id="routes" href="bot-routes.html">Bot routes →</a>
 </footer>
-<details><summary>How bot routes and hiding spots work</summary>
-<p><b>Bot routes</b> estimates up to three search targets. Pick a pink start number and follow the dashed arrows. ↕ marks a floor change. Select a stop to switch floors. Fights, pickups and blocked doors can change the route.</p>
-<p><b>Hiding spots</b> predicts where a bot might stash all its keys. It usually needs less than 15 mana and no other visible hero. The shaded cells share the first choice. The bot skips unavailable spots and ignores path scores above 400. A dashed circle marks an approximate location.</p>
+<details><summary>How opening routes are estimated</summary>
+<p>Choose a pink start number and follow the dashed arrows. ↕ marks a floor change. Select a stop to see its floor. Numbers show the order of visits to object approach cells.</p>
+<p><b>All key doors stay closed for the entire estimate.</b> At each stop we try the objects in the game’s distance table in order. We skip a candidate if its estimated path touches a closed doorway, including an 8-unit margin. The diamond marks the middle of the estimated opening. The walkable overlay still shows the underlying terrain.</p>
+<p>The model starts with an idle bot and assumes it keeps searching. Each step follows the steepest drop in the target’s path score per unit distance among eight neighboring cells. We check the cell one row above for a lower score on a different destination floor. We keep paths that end at a local minimum with a score of 50 or less and skip previously visited objects.</p>
+<p>These paths approximate the opening. The game may find a detour or change goals after a fight, pickup or door opening. The model does not predict respawns. Search scores can exceed the 400 limit used for hiding keys.</p>
+</details>
+<details><summary>When do bots hide keys?</summary>
+<p>Click the ground to place the white diamond. The shaded cells share the same first choice. Expand the prediction to see other candidates. The line points to a target, without simulating the walk or checking door states. Dashed circles mark uncertain object locations.</p>
+<p>Usually when a bot carries a key, has <b>less than 15 mana</b> and sees no other active hero. It must be free to change targets and cannot be standing on a mana source.</p>
+<p><b>Timing.</b> Each bot starts at a random point in its own roughly 10-second game-time cycle. It can check during the first 5 seconds on Easy, the first 8 on Medium and at any time on Hard.</p>
+<p><b>Visibility.</b> The bot checks a rectangular area on its floor. Walls do not block this check. If you enter the area after the bot picks a spot, it may still finish hiding the keys.</p>
+<p><b>Heading for mana.</b> The usual 15-mana threshold changes on the way to a mana source. The Golem and Knight skip the hiding decision. Other heroes need an accessible source and more mana than the estimated travel cost plus a reserve.</p>
+<p><b>Choosing a spot.</b> The bot takes the first available spot with a path score of 400 or less. If none qualifies, it keeps its keys. On success it hides <b>all its keys</b> together and remembers the spot. It may set a trap first.</p>
+<p>These conditions come from static analysis of the Akella release. They still need verification against gameplay footage.</p>
 </details>
 <details><summary>How to read the markers and counts</summary>
 <p>Grouped icons show alternative spawns for the same object. A line connects a displaced group to its exact location. Click an icon to highlight its possible locations. Dots on floor buttons show where the key can spawn. Diamonds show every locked door on this floor. Each icon shows the key that opens it. The matching diamond turns teal when you select a door key. Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
@@ -114,8 +122,8 @@ summary{cursor:pointer}
 <script src="map-art/objects.js"></script>
 <script src="hero-starts.js"></script>
 <script src="bot-levels.js"></script>
-<script src="bot-paths.js"></script>
-<script src="bot-overlays.js"></script>
+<script src="bot-paths.js?v=2"></script>
+<script src="bot-overlays.js?v=2"></script>
 <script src="map-view.js?v=10"></script>
 <script>
 const keyMaps=[
@@ -207,7 +215,6 @@ function chooseStart(i){
 }
 function showRoute(){
  markChoice($('routeStarts'),startIndex);
- $('routes').href='bot-routes.html?level='+level.selectedIndex+'&start='+(startIndex+1);
  $('routeSteps').replaceChildren(...routes[startIndex].map(({target,path},i)=>{
    const dest=path.at(-1)[2];
    const button=document.createElement('button');
@@ -257,9 +264,10 @@ function changeMap(){
    icons.set(Number(button.value),icon);
    button.prepend(icon);
  }
- doors=doorKeys.map(id=>({
-   id, location:map.keys[id].door, icon:icons.get(id)
- }));
+ doors=doorKeys.map(id=>{
+   const [floor,left,top,right,bottom]=closedDoors[code][id];
+   return {id, location:[floor,(left+right)/2,(top+bottom)/2], icon:icons.get(id)};
+ });
  plane=undefined;
  choose(-1);
 }
@@ -297,8 +305,7 @@ function changePlane(index){
    if(!routeOptions.hidden){
      startIndex??=defaultStart();
      showRoute();
-   }else $('routes').href='bot-routes.html?level='+level.selectedIndex;
-   $('related').href='ai-keys.html?level='+level.selectedIndex+'&layer='+plane;
+   }
    groups=new Map();
    for(const id of icons.keys()){
      for(const spot of map.keys[id].spots){

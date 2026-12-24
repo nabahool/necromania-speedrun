@@ -139,7 +139,6 @@ function hidingCells(map,layer){
 
 function drawHidingSpots(v,map,layer,rows,point,objects,obstacles) {
  const ctx=v.ctx;
- const standalone=!obstacles;
  function locationOf(id){
    if(v.photo && objects[id])return objects[id];
    const [z,x,y]=map.anchors[id];
@@ -149,25 +148,19 @@ function drawHidingSpots(v,map,layer,rows,point,objects,obstacles) {
  const {x0,y0,scale}=v,unit=32*scale;
  const sx=v.px(x*32+16),sy=v.py(y*32+16);
  const approximate=v.photo && id!==undefined && !objects[id];
- for(const cell of rows){
-   const code=cell.targets[0]?.id;
-   const active=v.markers && id!==undefined && code===id;
-   if((v.photo || !standalone) && !active)continue;
-   ctx.fillStyle=active?(v.photo?'rgba(54,245,206,.31)':'#4cbaaa'):
-     code===undefined?'#283949':['#3e677a','#345366','#40617e','#405976','#486b84'][code%5];
-   const left=Math.round(x0+cell.x*unit),top=Math.round(y0+cell.y*unit);
-   ctx.fillRect(left,top,Math.round(x0+(cell.x+1)*unit)-left,Math.round(y0+(cell.y+1)*unit)-top);
+ if(id!==undefined){
+   ctx.fillStyle=v.photo?'rgba(54,245,206,.31)':'#4cbaaa';
+   for(const cell of rows){
+     if(cell.targets[0]?.id!==id)continue;
+     const left=Math.round(x0+cell.x*unit),top=Math.round(y0+cell.y*unit);
+     ctx.fillRect(left,top,Math.round(x0+(cell.x+1)*unit)-left,Math.round(y0+(cell.y+1)*unit)-top);
+   }
  }
-
- if(standalone)v.drawWalkable();
- if(!v.markers)return;
- obstacles ??= [];
  obstacles.push({x:sx,y:sy,w:16,h:16});
  for(let i=0;i<map.anchors.length;i++){
    const [z,a,b]=locationOf(i);
    if(z===layer)obstacles.push({x:v.px(a),y:v.py(b),w:16,h:16});
  }
- if(standalone)v.placeStarts(obstacles);
  for(let i=0;i<map.anchors.length;i++){
    const [z,a,b]=locationOf(i);
    if(z===layer && i!==id)v.pin(v.px(a),v.py(b),false,'',v.photo&&!objects[i]);
@@ -177,7 +170,7 @@ function drawHidingSpots(v,map,layer,rows,point,objects,obstacles) {
    const ex=v.px(a),ey=v.py(b);
    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);
    ctx.strokeStyle='#20242e';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle='#ffda8e';ctx.lineWidth=1.6;ctx.stroke();
-   v.pin(ex,ey,true,standalone?String(id):'',approximate);
+   v.pin(ex,ey,true,'',approximate);
  }
  ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.PI/4);ctx.fillStyle='#fff';ctx.fillRect(-5,-5,10,10);ctx.lineWidth=2;ctx.strokeStyle='#141e2a';ctx.strokeRect(-5,-5,10,10);ctx.restore();
 }
