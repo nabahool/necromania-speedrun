@@ -35,12 +35,15 @@ details{margin-top:5px;max-width:850px}
 details p{margin:8px 0}
 summary{cursor:pointer}
 @media(max-width:780px){body{padding:12px}main{display:block}figure{height:54vh}aside{height:auto;max-height:490px;padding:14px}button,select{font-size:14px;padding:8px}footer a{margin-left:0}}
+#floor button{position:relative}
+#floor .has-key::after{content:"";position:absolute;bottom:3px;width:5px;height:5px;background:currentColor;border-radius:50%}
+#floor .has-key[aria-pressed=false]{border-color:var(--aqua);color:var(--aqua)}
 </style>
 <link rel="stylesheet" href="map-view.css?v=5">
 <header>
 <div><small>Necromania &nbsp; / &nbsp; Akella &nbsp; · &nbsp; Campaign maps</small>
 <h1>Key spawn locations</h1></div>
-<div class="between"><button id="all" aria-pressed="false">All keys</button><select id="level" aria-label="Level"></select><div class="choices"><small>Floor</small><div id="floor" role="group" aria-label="Floor"></div></div></div>
+<div class="between"><select id="level" aria-label="Level"></select><div class="choices"><small>Floor</small><div id="floor" role="group" aria-label="Floor"></div></div></div>
 </header>
 <nav class="key-bar" aria-label="Keys">
   <div class="choices"><small>SkullKey</small><div id="parts" role="group" aria-label="SkullKey parts"></div></div>
@@ -58,18 +61,18 @@ summary{cursor:pointer}
 <p id="hint"></p>
 <button id="zoom">Zoom in</button>
 <div id="list"></div>
-<p>Select a door to see its key locations. Scroll or pinch to zoom, then drag to pan.</p>
+<p>Select a key or door to highlight it. Select it again to clear. Scroll or pinch to zoom, then drag to pan.</p>
 </aside>
 </main>
 <footer>
 <span style="color:var(--gold)">Gold border · Possible spawn</span>
-<span style="color:var(--aqua)">Teal border · Selected object</span>
+<span style="color:var(--aqua)">Teal · Highlighted key and door</span>
 <span>◇ &nbsp;Door and required key</span>
 <a id="original" target="_blank" rel="noopener">Open background ↗</a>
 <a id="related" href="ai-keys.html">Bot hiding spots →</a>
 </footer>
 <details><summary>How to read the markers and counts</summary>
-<p>In All keys, grouped icons show alternative spawns for the same object. A line connects a displaced group to its exact location. Click an icon to filter by key. Diamonds show every locked door on this floor. Each icon shows the key that opens it. The matching diamond turns teal when you select a door key. Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
+<p>Grouped icons show alternative spawns for the same object. A line connects a displaced group to its exact location. Click an icon to highlight its possible locations. Dots on floor buttons show where the key can spawn. Diamonds show every locked door on this floor. Each icon shows the key that opens it. The matching diamond turns teal when you select a door key. Gold numbers show possible locations across all floors. Parts I, II and III correspond to internal IDs 100, 101 and 102. List numbers apply only to the current list. Floor 1 is layer 0 in the game files.</p>
 <p>We matched MPK spawn coordinates to objects by floor, X and Y. On some levels the game also excludes objects without an approach cell. Object names come from the graphics files. In Map view, key icons mark the center of each object. In Schematic view, they mark its MPK anchor. The list always shows MPK coordinates.</p>
 <p>The background uses the original FC3 graphics without dynamic lighting or characters. The schematic shows cells from the distance table. The game uses different data for initial spawns and nearby hiding spots. Even if a key has only one spawn, a bot may take it before you arrive.</p>
 </details>
@@ -103,9 +106,24 @@ const level=$('level'),floors=$('floor'),cv=$('view'),ctx=cv.getContext('2d');
 const labels={vaza:'Vase',muslicka:'Seashell',haluz:'Branch',kostra:'Skeleton',bedna:'Chest',sudok:'Barrel',rakva:'Coffin',kotlik:'Pot',oltar:'Altar',kmen:'Tree trunk',kmen_o:'Tree trunk',stone:'Stone',hrob:'Grave',zdochlina:'Carcass',ohnisko:'Fire pit',ohnisko_p:'Fire pit',stlp_ohen_misky:'Brazier',odkladac:'Hiding spot'};
 const part=t=>'Part '+['I','II','III'][t-100];
 const nameOf=s=>labels[s.replace(/[\d_ ]+$/,'')]||s;
-let map,key,keyIcon,doors,type,plane,spots,cells,pick=-1,marks=[];
+let map,key,doors,type,plane,spots,cells,pick=-1,marks=[];
 const icons=new Map();
-let groups,iconHits=[];
+// Apply the door-key tint once instead of filtering every spawn on every draw.
+const tinted=new WeakMap();
+function sprite(icon){
+ if(!icon.style.filter)return icon;
+ if(!tinted.has(icon)){
+   const tile=document.createElement('canvas');
+   tile.width=icon.naturalWidth;
+   tile.height=icon.naturalHeight;
+   const paint=tile.getContext('2d');
+   paint.filter=icon.style.filter;
+   paint.drawImage(icon,0,0);
+   tinted.set(icon,tile);
+ }
+ return tinted.get(icon);
+}
+let groups,locations,iconHits=[];
 const offsets=[[0,0]];
 for(let r=6;r<=144;r+=6){
  for(let j=0;j<24;j++){
@@ -113,7 +131,6 @@ for(let r=6;r<=144;r+=6){
    offsets.push([r*Math.cos(angle),r*Math.sin(angle)]);
  }
 }
-$('all').onclick=()=>choose(-1);
 const view=new MapView(cv,draw,clickMap);
 const initial=new URLSearchParams(location.search);
 function changeMap(){
@@ -128,7 +145,7 @@ function changeMap(){
  for(const button of document.querySelectorAll('.key-bar .choices button')){
    const icon=document.createElement('img');
    if(Number(button.value)<100)icon.style.filter='sepia(1) saturate(5) hue-rotate(7deg) brightness(1.12)';
-   icon.onload=()=>{if(type===-1 || icon===keyIcon || Number(button.value)<100)view.draw()};
+   icon.onload=()=>view.draw();
    icon.src='keys/'+button.value+'.webp';
    icon.alt='';
    icon.draggable=false;
@@ -139,19 +156,22 @@ function changeMap(){
    id, location:map.keys[id].door, icon:icons.get(id)
  }));
  plane=undefined;
- choose(type===-1 || type>=100?type:100);
+ choose(-1);
 }
 function choose(n){
- type=n;key=map.keys[n];
- $('all').setAttribute('aria-pressed',String(n===-1));
- markChoice($('parts'),n);
- markChoice($('doors'),n);
- keyIcon=icons.get(n);
- if(n===-1)return changePlane(plane??0);
- changePlane(key.spots.some(s=>s[0]===plane) ? plane : key.spots[0][0]);
+ type=n===type?-1:n;
+ key=map.keys[type];
+ markChoice($('parts'),type);
+ markChoice($('doors'),type);
+ for(const button of floors.children){
+   const match=key?.spots.some(s=>s[0]===Number(button.value))??false;
+   button.classList.toggle('has-key',match);
+   button.setAttribute('aria-label','Floor '+(Number(button.value)+1)+(match?', possible key location':''));
+ }
+ changePlane(plane??0);
 }
 function describeKey(){
- spots=key.spots.filter(s=>s[0]===plane);
+ spots=locations.filter(([,x,y])=>groups.get(x+','+y).ids.includes(type));
  const label=type>=100?'SkullKey · '+part(type):'Door key';
  $('kind').textContent=label+' · ID '+type;
  $('heading').textContent= 'Locations on this floor · '+spots.length+' of '+key.spots.length;
@@ -167,7 +187,7 @@ function changePlane(index){
  plane=index;pick=-1;
  markChoice(floors,plane);
  $('related').href='ai-keys.html?level='+level.selectedIndex+'&layer='+plane;
- if(type===-1){
+ if(!sameFloor){
    groups=new Map();
    for(const id of icons.keys()){
      for(const spot of map.keys[id].spots){
@@ -177,15 +197,18 @@ function changePlane(index){
        groups.get(pos).ids.push(id);
      }
    }
-   spots=Array.from(groups.values(),g=>g.spot);
+   locations=Array.from(groups.values(),g=>g.spot).sort((a,b)=>a[2]-b[2]||a[1]-b[1]);
+ }
+ if(type===-1){
+   spots=locations;
    $('kind').textContent='All keys · Floor '+(plane+1);
    $('heading').textContent=spots.length+' possible locations';
-   $('info').textContent='Grouped icons show which keys can spawn in the same object. Select an icon or a door to see just that key.';
+   $('info').textContent='Grouped icons show which keys can spawn in the same object. Select an icon or door to highlight the matching locations.';
    $('hint').textContent='';
  }else{
    describeKey();
  }
- spots.sort((a,b)=>a[2]-b[2]||a[1]-b[1]);
+
  $('list').replaceChildren(...spots.map(([l,x,y,id],i)=>{
    const b=document.createElement('button');
    b.innerHTML='<span>'+(i+1)+'</span><span>'+nameOf(id)+'<em>X '+x+' · Y '+y+'</em></span>';
@@ -228,15 +251,14 @@ function draw(v){
    ctx.fillStyle='#305163';
    for(const [x,y] of cells)ctx.fillRect(px(x-16),py(y-16),32*scale+.32,32*scale+.32);
  }
- marks=spots.map(s=>{const [x,y]=position(s);return [px(x),py(y)]});
+ marks=locations.map(s=>{const [x,y]=position(s);return [px(x),py(y)]});
  if(!v.markers)return;
  iconHits=[];
- if(type===-1)drawOverview();
- else marks.forEach(([x,y],i)=>{if(i!==pick)v.pin(x,y,false,'',false,keyIcon)});
+ drawOverview();
  for(const {id,location,icon} of doors){
    if(location?.[0]===plane)drawDoor(px(location[1]),py(location[2]),icon,id===type);
  }
- if(type!==-1 && pick>=0)v.pin(...marks[pick],true,pick+1,false,keyIcon);
+
 }
 function drawOverview(){
  const size=Math.min(26,10+view.scale*16);
@@ -244,11 +266,11 @@ function drawOverview(){
  const occupied=[];
  for(const {location} of doors){
    if(location?.[0]!==plane)continue;
-   const r=doorRadius(false);
+   const r=doorRadius(true);
    occupied.push({x:view.px(location[1]),y:view.py(location[2]),w:2*r,h:2*r});
  }
  const boxes=marks.map(([ax,ay],i)=>{
-   const [,a,b]=spots[i];
+   const [,a,b]=locations[i];
    const ids=groups.get(a+','+b).ids;
    const cols=Math.min(3,ids.length);
    const w=cols*size,h=Math.ceil(ids.length/cols)*size;
@@ -262,37 +284,47 @@ function drawOverview(){
      x=u;y=v;break;
    }
    occupied.push({x,y,w,h});
-   return {x,y,w,h,ids,cols,i,ax,ay};
+   return {x,y,w,h,ids,cols,selected:locations[i]===spots[pick],ax,ay};
  });
  ctx.save();
- for(const {x,y,ax,ay} of boxes){
+ for(const {x,y,ax,ay,ids,selected} of boxes){
    if(x===ax && y===ay)continue;
    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(x,y);
    ctx.strokeStyle='#090d13';ctx.lineWidth=3;ctx.stroke();
-   ctx.strokeStyle='#ffda8e';ctx.lineWidth=1;ctx.stroke();
-   ctx.fillStyle='#ffda8e';ctx.fillRect(ax-2,ay-2,4,4);
+   ctx.strokeStyle=selected?'white':ids.includes(type)?'#77ffdf':'#ffda8e';
+   ctx.lineWidth=selected?3:ids.includes(type)?2:1;ctx.stroke();
+   ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(ax-2,ay-2,4,4);
  }
  ctx.restore();
  for(const box of boxes)drawGroup(box,size);
 }
-function drawGroup({x,y,w,h,ids,cols,i},size){
+function drawGroup({x,y,w,h,ids,cols,selected},size){
+ const highlighted=ids.includes(type);
  ctx.save();
  ctx.beginPath();
  ctx.roundRect(x-w/2-2,y-h/2-2,w+4,h+4,4);
  ctx.fillStyle='#0c1521';
  ctx.fill();
- ctx.strokeStyle=i===pick?'#77ffdf':'#ffce67';
- ctx.lineWidth=i===pick?2.5:1;
+ ctx.strokeStyle=selected?'white':highlighted?'#77ffdf':type===-1?'#ffce67':'#baa476';
+ ctx.lineWidth=selected?3:highlighted?2:1;
  ctx.stroke();
  ids.forEach((id,j)=>{
    const icon=icons.get(id);
    const cx=x-w/2+(j%cols+.5)*size,cy=y-h/2+(Math.floor(j/cols)+.5)*size;
    iconHits.push({id,cx,cy,r:size/2});
    if(!icon.naturalWidth)return;
+   ctx.save();
+   if(id===type){
+     ctx.fillStyle='#19756b';
+     ctx.fillRect(cx-size/2,cy-size/2,size,size);
+     ctx.strokeStyle='#a5fff0';
+     ctx.lineWidth=1;
+     ctx.strokeRect(cx-size/2,cy-size/2,size,size);
+   }else if(type!==-1)ctx.globalAlpha=.72;
    const scale=size/Math.max(icon.naturalWidth,icon.naturalHeight);
    const iw=icon.naturalWidth*scale,ih=icon.naturalHeight*scale;
-   ctx.filter=icon.style.filter||'none';
-   ctx.drawImage(icon,cx-iw/2,cy-ih/2,iw,ih);
+   ctx.drawImage(sprite(icon),cx-iw/2,cy-ih/2,iw,ih);
+   ctx.restore();
  });
  ctx.restore();
 }
@@ -316,8 +348,7 @@ function drawDoor(x,y,icon,active){
  ctx.stroke();
  if(icon.complete && icon.naturalWidth){
    const w=r*1.18,h=w*icon.naturalHeight/icon.naturalWidth;
-   ctx.filter=icon.style.filter;
-   ctx.drawImage(icon,-w/2,-h/2,w,h);
+   ctx.drawImage(sprite(icon),-w/2,-h/2,w,h);
  }
  ctx.restore();
 }
@@ -335,7 +366,7 @@ function clickMap(x,y){
    const {id,cx,cy,r}=iconHits[i];
    if(Math.abs(x-cx)<=r && Math.abs(y-cy)<=r)return choose(id);
  }
- const distances=marks.map(([a,b])=>Math.hypot(a-x,b-y));
+ const distances=spots.map(s=>{const [a,b]=position(s);return Math.hypot(view.px(a)-x,view.py(b)-y)});
  const d=Math.min(...distances);
  if(d<=Math.max(17,Math.min(34,view.scale*24)))select(distances.indexOf(d));
  else if(pick>=0)select(pick);
