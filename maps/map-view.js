@@ -1,3 +1,5 @@
+// One coordinate system for the MPK cells, FC3 graphics and both overlays.
+// One image pixel corresponds to one world unit. Layers are zero-based in MPK.
 class MapView {
   constructor(canvas, paint, select, dragPoint) {
     this.canvas = canvas;
@@ -5,12 +7,15 @@ class MapView {
     this.paint = paint;
     this.select = select;
     this.dragPoint = dragPoint;
+    this.art = true;
     this.markers = true;
 
     const bar = document.createElement('div');
     bar.className = 'map-tools';
     bar.innerHTML = `
       <div>
+        <button id="photo" aria-pressed="true">Карта</button>
+        <button id="plan" aria-pressed="false">Схема</button>
         <button id="pins" aria-pressed="true">Метки</button>
       </div>
       <div>
@@ -23,6 +28,8 @@ class MapView {
     this.status = bar.querySelector('[role=status]');
     this.controls = Object.fromEntries([...bar.querySelectorAll('button')].map(b => [b.id,b]));
     const b = this.controls;
+    b.photo.onclick = () => {this.art = true; this.draw()};
+    b.plan.onclick = () => {this.art = false; this.draw()};
     b.pins.onclick = () => {this.markers = !this.markers; this.draw()};
     b.fit.onclick = () => this.fit();
     b.minus.onclick = () => this.zoom(1/1.6);
@@ -35,10 +42,28 @@ class MapView {
     const key = name.slice(0,3)+'-'+layer;
     if (this.key === key) {this.fit(); return}
     this.key = key;
+    this.objects = window.mapObjects?.[key] || [];
     const xs = cells.map(p=>p[0]), ys = cells.map(p=>p[1]);
     // Fit the playable part, including a margin for the walls, even on sparse floors.
     this.bounds = [Math.min(...xs)-144, Math.min(...ys)-144,
                    Math.max(...xs)+144, Math.max(...ys)+176];
+    const img = this.image = new Image();
+    const original = document.getElementById('original');
+    this.ready = this.failed = false;
+    img.onload = () => {
+      if (img !== this.image) return;
+      this.ready = true;
+      this.draw();
+    };
+    img.onerror = () => {
+      if (img !== this.image) return;
+      this.failed = true;
+      original.hidden = true;
+      this.draw();
+    };
+    img.src = 'map-art/'+key+'.webp';
+    original.href = img.src;
+    original.hidden = false;
     this.fit();
   }
 
@@ -89,11 +114,22 @@ class MapView {
     this.scale=this.base*this.factor;
     this.x0=w/2-this.cx*this.scale;
     this.y0=h/2-this.cy*this.scale;
+    this.photo=this.art && this.ready;
     const b=this.controls;
+    b.photo.disabled=this.failed;
+    b.photo.setAttribute('aria-pressed',String(this.art && !this.failed));
+    b.plan.setAttribute('aria-pressed',String(!this.art || this.failed));
     b.pins.setAttribute('aria-pressed',String(this.markers));
     b.minus.disabled=this.factor<=1;
     b.plus.disabled=this.factor>=this.maximum;
+    this.status.textContent=this.failed?'Фон недоступен. Проверь папку map-art.':
+      this.art&&!this.ready?'Загрузка карты…':'';
     c.style.cursor=this.factor>1?'grab':'crosshair';
+    if (this.photo) {
+      ctx.imageSmoothingEnabled=true;
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(this.image,this.x0,this.y0,this.image.naturalWidth*this.scale,this.image.naturalHeight*this.scale);
+    }
     this.paint(this);
   }
 

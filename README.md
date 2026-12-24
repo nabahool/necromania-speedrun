@@ -28,7 +28,7 @@ Use **Save Splits** to keep your result. The script cannot verify difficulty or 
 
 ## Maps and mechanics
 
-For offline use, download the repository with **Code → Download ZIP**. Extract it and open either HTML file in a browser. The timer ZIP contains only the LiveSplit kit. Both maps have Russian controls and English level names. They cover all 20 levels without game artwork.
+For offline use, download the repository with **Code → Download ZIP**. Extract it and open either HTML file in a browser. The timer ZIP contains only the LiveSplit kit. Both maps have Russian controls and English level names. All 20 levels open with backgrounds rendered from the game assets. Choose **Схема** for the schematic view and **Карта** to restore the artwork.
 
 - [Key locations](https://nabahool.github.io/necromania-speedrun/maps/key-starts.html) show possible starting locations. Choose a level and floor, then a SkullKey part or door key. A bot may have moved the key by the time you arrive.
 - [Bot hiding spots](https://nabahool.github.io/necromania-speedrun/maps/ai-keys.html) predict where a bot might hide keys. Click the cell where it made the decision. The list ranks candidates, and the bot can skip unavailable ones. This prediction comes from static analysis of the Akella release and still needs verification against recorded gameplay.
