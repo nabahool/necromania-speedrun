@@ -12,3 +12,31 @@ figure canvas{height:0;min-height:0;flex:1;touch-action:none;background:#000;use
 a{color:var(--aqua)}
 #zoom{align-self:flex-start}
 @media(max-width:900px){.map-tools{padding:6px;gap:4px}.map-tools div{gap:3px}.map-tools button{padding:7px 6px;font-size:12px}.map-tools #plus,.map-tools #minus{width:28px}}
+
+.choices,.choices [role=group]{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.choices small{margin-right:4px}
+.choices button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-width:40px;min-height:40px;padding:6px 10px;
+  font:600 14px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  background:#182331;color:#edf3f7;border:1px solid #405161;border-radius:7px;cursor:pointer
+}
+.choices button span{font-size:12px;color:var(--gold);background:#101923;padding:3px 5px;border-radius:4px}
+.choices button:hover{border-color:var(--aqua)}
+.choices button[aria-pressed=true]{color:#091d21;background:var(--aqua);border-color:var(--aqua)}
+.choices button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.key-bar{gap:10px 24px}
+@media(max-width:780px){
+  .choices button{min-height:42px;padding:6px 8px;gap:5px}
+  .key-bar{gap:8px;margin:10px 0}
+  .key-bar .choices{width:100%}
+  #doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));width:100%}
+  #doors button{padding-inline:3px;gap:4px}
+  #doors button span{padding-inline:4px}
+}
+@media(max-width:431px){
+  #doors:has(> :nth-child(7)){grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:372px){
+  #doors:has(> :nth-child(6):last-child){grid-template-columns:repeat(3,1fr)}
+}

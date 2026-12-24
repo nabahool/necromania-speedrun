@@ -211,3 +211,30 @@ class MapView {
     c.onlostpointercapture=c.onpointercancel=e=>held.delete(e.pointerId);
   }
 }
+
+// Keep the buttons in place while selecting so keyboard focus stays put.
+function fillChoices(group, values, label, select, count) {
+  group.replaceChildren(...values.map(value => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = value;
+    button.textContent = label(value);
+    if (count) {
+      const badge = document.createElement('span');
+      const total = count(value);
+      badge.textContent = total;
+      const description = total === 1 ? '1 location' : total + ' locations';
+      button.title = description + ' across all floors';
+      button.setAttribute('aria-label', label(value) + ', ' + description);
+      button.append(badge);
+    }
+    button.onclick = () => select(value);
+    return button;
+  }));
+}
+
+function markChoice(group, value) {
+  for (const button of group.children) {
+    button.setAttribute('aria-pressed', String(Number(button.value) === value));
+  }
+}
