@@ -26,6 +26,12 @@ Game Time sums match times to the hundredth of a second. Replays count. Loading,
 
 Use **Save Splits** to keep your result. The script cannot verify difficulty or upgrades. Check the leaderboard rules before submitting a run.
 
+## Example run
+
+[All 20 Post-Game ILs on Easy with the Skeleton Warrior](https://www.youtube.com/watch?v=BJhojolD-SQ) · **29:46.62 combined IGT**
+
+Each level was run separately with a character who had already completed the campaign on Easy. The time is the sum of the 20 individual runs. Use the video chapters to jump to a level.
+
 ## Maps and mechanics
 
 For offline use, download the repository with **Code → Download ZIP**. Extract it and open `maps/key-starts.html` in a browser. The timer ZIP contains only the LiveSplit kit. All 20 levels open with backgrounds rendered from the game assets. Choose **Schematic** for the schematic view and **Map** to restore the artwork.
